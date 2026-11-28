@@ -5933,12 +5933,13 @@ if (savedCompare) {
   if (savedCompare.sandboxManualPos && typeof savedCompare.sandboxManualPos === 'object') sandboxManualPos = savedCompare.sandboxManualPos;
 }
 
-// 数据文件路径集中定义：与页面同级（曾误写为 data/ 导致静态部署 404）。
-// 若将来改为子目录，只改这一处。
+// 数据目录：页面位于 src/ 下，数据与代码分离放在仓库根的 data/。
+// 若把页面移回根目录，只需把这里改成 './data/'。
+const DATA_BASE = '../data/';
 const DATA_PATHS = {
-  products: 'products.json',
-  shared: 'shared_products.json',
-  ontology: 'ontology.json'
+  products: DATA_BASE + 'products.json',
+  shared: DATA_BASE + 'shared_products.json',
+  ontology: DATA_BASE + 'ontology.json'
 };
 let dataLoadIssue = '';
 let _dataHintShown = false;
@@ -5983,7 +5984,11 @@ function preferJpgFilePath(src) {
 function catalogDisplaySrc(p) {
   if (p && p.imageStorage && p.image) return p.image;
   let src = preferJpgFilePath(p && p.image);
-  if (/^data\/images\//i.test(src)) src += (src.indexOf('?') >= 0 ? '&' : '?') + 'v=' + FILE_IMG_VER;
+  // 数据里的图片写成 data/images/xxx.jpg（相对数据目录），页面在 src/ 下，需补上 DATA_BASE
+  if (/^data\/images\//i.test(src)) {
+    src = DATA_BASE + src.replace(/^data\//i, '');
+    src += (src.indexOf('?') >= 0 ? '&' : '?') + 'v=' + FILE_IMG_VER;
+  }
   return src || productPlaceholderImage(p);
 }
 function applyCatalogImage(target, catalogImage) {

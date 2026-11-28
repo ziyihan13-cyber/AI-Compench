@@ -1053,22 +1053,22 @@ R3、R4 已经存在，答案偏向后者。
 ```bash
 cd AI-Compench-main
 
-# 文件规模
-wc -l compbench.html                      # 9633
-grep -c "^function \|^async function " compbench.html   # 353
+# 文件规模（目录重组后：代码在 src/，数据在 data/）
+wc -l src/compbench.html                                  # 9672
+grep -c "^function \|^async function " src/compbench.html # 355
 
 # 结构边界
-grep -n "^// =====" compbench.html        # 17 个分段注释
-grep -n "^const DEFAULT_" compbench.html  # 内置数据起点
+grep -n "^// =====" src/compbench.html        # 20 个分段注释
+grep -n "^const DEFAULT_" src/compbench.html  # 内置数据起点（2386 / 2814）
 
 # 数据规模
-grep -c '"id":' products.json             # 399
-grep -o '"brand": "[^"]*"' <(sed -n '2814,5812p' compbench.html) | sort | uniq -c
-grep -c '"id": "tpl-' compbench.html      # 15
+grep -c '"id":' data/products.json            # 399
+grep -o '"brand": "[^"]*"' <(sed -n '2814,5812p' src/compbench.html) | sort | uniq -c
+grep -c '"id": "tpl-' src/compbench.html      # 15
 
-# P0-1 复核（应当报 No such file）
-ls -d data
-grep -n "fetch('data/" compbench.html
+# 路径约定复核（代码只通过 DATA_BASE 访问数据）
+grep -n "DATA_BASE = " src/compbench.html     # '../data/'
+ls data/products.json data/ontology.json
 
 # 抓取服务是否已入库（§11.3 落地后应存在并可用）
 ls compbench_fetch.py requirements.txt

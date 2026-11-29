@@ -1026,6 +1026,186 @@ R3、R4 已经存在，答案偏向后者。
 
 一句话：现在的架构把"产品实体"当成一个字典塞进单文件，代码、数据、字段定义三者缠在一起；需求已从"个人工具"变为"团队资产"，因此必须把**实体契约层**插进去、把**数据从代码里分出来**。UI、存储、导出这些反而都不用动。
 
+## 14. 数据存储与容量设计
+
+> 提出背景：2026-11-29 明确"以后可能会有大量数据"，需要先回答"现在能装多少、先崩在哪、按什么阈值升级"。本章只描述现状与分档方案，不改既有结论；执行卡见 `Agent开发实施规划.md` §4.11-§4.14。
+
+### 14.1 四层结构
+
+| 层 | 位置 | 存什么 | 性质 |
+|---|---|---|---|
+| 出厂数据 | `data/products.json`、`data/own_products.json`、`data/templates.js`、`data/ontology.json` | 399 竞品 / 86 自有 / 15 模板 / 80 参数 | 只读，随仓库发布，启动时 merge 进内存 |
+| 运行时主库 | IndexedDB `compbench_files`（`openFileDb:2010`） | `kv` store：`products` / `projects` / `ontology_extras`；`files` store：图片与 datasheet 的 Blob | 唯一可写的全量库 |
+| 小配置 | localStorage `compbench_*` | settings、templates、compare_state、exportHistory、两个 rev 版本号 | 单键小数据，预算约 5 MB |
+| 可选同步层 | 8787 的 `/api/products`、共享库 URL | 整库快照、共享机型 | **全量 PUT，不是增量** |
+
+写入路径（改一个字段会发生什么）：
+
+```
+editCell / 导入 / mergeFileCatalog
+  → normalizeProductParams
+  → saveProducts()                        // 2829：全库序列化，不是单条
+      → saveData('products') → putKv      // 2302 / 2049：整数组写入 IDB kv
+      → scheduleApiSync() → PUT /api/products   // 1093 / 1098：整库再发一遍
+图片 → compressImageFile → putProductFile   // 2090：Blob 进 IDB files，软上限 200 张（3551）
+启动 → bootProductsStore()（2323，IDB 覆盖内存）→ mergeFileCatalog（2593）→ saveProducts()
+```
+
+结论：**本地优先、整库读写、JSON 全量快照**。500 条量级很舒服，量一大就到处是 O(n) 与全量写。
+
+### 14.2 实测容量
+
+| 指标 | 实测值 |
+|---|---|
+| 当前库 | 484 条 = 1.56 MB 紧凑 JSON（`products.json` 文件 1.89 MB 含缩进） |
+| 单条均值 | 3,367 B（其中 `raw_params` 1,562 B，占 46%） |
+| 单条最大 | 16,405 B（多目产品，参数最多） |
+| 1000 条 | ≈ 3.2 MB |
+| 2000 条 | ≈ 6.4 MB |
+| 5000 条 | ≈ 16.1 MB |
+| 10000 条 | ≈ 32.1 MB |
+
+IDB 容量不是瓶颈（Chrome/Edge 按磁盘可用空间给 origin 配额，Safari 更保守且长期不访问会被清理）。瓶颈是围绕 IDB 的所有假设：全量写、线性查找、全量渲染、localStorage 降级。
+
+### 14.3 规模瓶颈清单
+
+| # | 位置 | 现状 | 崩点 |
+|---|---|---|---|
+| 1 | `upsertProduct`（1979，判定在 1993-1998） | `if (products.length >= 1000)` 拒收 | **1000 条硬墙**，导入直接提示"已达软上限" |
+| 2 | `findProductBySku`（1947）被 `mergeFileCatalog`（2593）逐条调用 | 线性 `products.find` + `skuKey` | 启动合并 **O(n²)**：5000 条约 2500 万次 `skuKey`，秒级卡顿；1 万条十几秒 |
+| 3 | `saveProducts`（2829） | 每次改动全库 `JSON.stringify` | 2000 条每改一格序列化 6.4 MB 并整写 IDB |
+| 4 | `apiSyncProducts`（1098） | `PUT /api/products` 全量 | 2000 条 = 6.4 MB 请求体，弱网反复失败 |
+| 5 | `renderProducts`（3486）+ `getVisibleProducts`（3452） | `grid.innerHTML = list.map(...)` 全量 | 无分页无虚拟滚动，1000 张卡片 DOM 即明显卡顿 |
+| 6 | `putKv` 降级分支（2049） | IDB 不可用 → 写 `compbench_idb_fallback_products` | 3.4 KB×n，约 1200-1500 条超 5 MB，`setItem` 失败被 `catch` 吞掉（**静默丢数据**） |
+| 7 | `purgeBloatedLocalStorage`（2285） | 删除所有 `compbench_` 开头、不在 `LS_TINY_KEYS`（2261）白名单的键 | **把降级键 `compbench_idb_fallback_products` 一并删除**——降级模式每次启动自毁。这是现有缺陷，不是未来问题 |
+| 8 | `addExportHistory`（5789） | `unshift` 后从不裁剪 | 无上限增长，与 settings 抢 5 MB |
+| 9 | `getStorageSize`（2385） | 只累加 localStorage | 设置页显示的占用不含 IDB，用户误判库大小 |
+
+第 7 条的时序（`bootProductsStore:2323`）：读降级键 → 内存合并 → `putKv` 写回 → `purgeBloatedLocalStorage()` 删键。因此 IDB 不可用的环境（Safari 隐私模式、部分 WebView）刷新一次就丢一次数据。
+
+### 14.4 分档扩展方案
+
+**档 1（1000-3000 条，约半天，先做）**
+
+1. 1000 硬墙改为可配置阈值（默认 5000），到阈值只警告不拒收。
+2. SKU 索引：维护 `Map<skuKey, product>`，`findProductBySku` 降为 O(1)，`mergeFileCatalog` 从 O(n²) 降为 O(n)。
+3. `renderProducts` 分页（每页 60-100 条），先不做虚拟滚动。
+4. `purgeBloatedLocalStorage` 跳过 `compbench_idb_fallback_` 前缀，修掉降级自毁。
+
+**档 2（3000-20000 条，需改存储结构）**
+
+1. IDB 拆表：`products` 从"整数组 value"改为按 `id` 一行一条（`keyPath: 'id'`），并建 `by_sku` / `by_brand` / `by_updatedAt` 索引；DB 版本 2 → 3，在 `onupgradeneeded` 写迁移。
+2. 列表走索引 + 游标分页，不再把全库读进内存数组。
+3. 同步改增量：`dirty` 集合 + `updatedAt` 游标，`PUT` 改 `PATCH`。
+4. 图片加 `loading="lazy"`，避免一次性 484 个请求（现在 397 条 404 噪音也来自这里）。
+
+**档 3（>20000 条，本地库不再是全量库）**
+
+1. 前端只保留工作集：当前项目 + 对比集 + 最近访问（数百条）。
+2. 全量库放服务端（SQLite/Postgres）或多维表格，前端按查询分页拉。
+3. 此时 §15 的 B 方案（Bitable 当共享库）才有真实价值；D+A 阶段用不上。
+
+### 14.5 备份与恢复现状
+
+已有整库 JSON 备份：`exportAllData`（3208）/ `importAllData`（3229），覆盖 `settings / templates / products / projects / exportHistory / compareState / ontologyExtras`。
+
+**缺口**：图片不在备份内。`saveProducts`（2829）会把 `blob:` 图片置空，`exportAllData` 直接导内存对象，手传图片恢复后全部丢失。要补的话需把 IDB `files` 里的 Blob 打包成 zip 一起导出（可后置）。
+
+### 14.6 升级判据
+
+| 指标 | 阈值 | 必须做的动作 |
+|---|---|---|
+| 产品条数 | > 1000 | 档 1（去上限） |
+| 启动合并耗时 | > 1 s | 档 1（SKU 索引） |
+| 单条均值 | > 6 KB | 先查 `raw_params` 是否重复存了归一值（违反 ADR-05 的信号） |
+| 产品条数 | > 3000 | 档 2（IDB 拆表 + 增量同步） |
+| 产品条数 | > 20000 或需多人并发写 | 档 3（工作集 + 服务端全量） |
+| 设置页 IDB 占用 | > 200 MB | 档 2（图片按需加载 + 配额治理） |
+
+## 15. 飞书接入：范围裁决（D + A）
+
+> 裁决日期：2026-11-29。需求方明确"只做 D 加 A"，B（多维表格当共享库）与 C（飞书扫码登录）本轮不做。
+
+### 15.1 四层方案与裁决
+
+| # | 场景 | 内容 | 工期 | 本轮 |
+|---|---|---|---|---|
+| A | 群机器人通知 | 导出完成 / 同步失败 / 新竞品入库 → 飞书群卡片 | 0.5 天 | ✅ 做 |
+| D | 飞书工作台 H5 | 页面挂成自建应用，工作台点开即用 | 0.5-1 天 | ✅ 做 |
+| B | 多维表格当共享库 | `fetchSharedCatalog` / `putSharedCatalog` 换 Bitable 读写 | 1.5-2 天 | ❌ 不做 |
+| C | 飞书扫码登录 | 用 `user_id` 映射 role，替掉前端校验 | 1-1.5 天 | ❌ 不做 |
+
+不选 B/C 的理由：B 会让共享库强依赖在线与飞书版本（单表行数上限），与"本地优先"冲突，且当前 484 条没有同步痛点；C 需要 OAuth 回调域名与管理员配合，而现有 `AUTH_ENABLED` 前端校验已能满足单团队使用。
+
+**Revisit 触发点**：R3（团队共享）从"一份库"变成"多人同时写"，或产品数超过 3000 条需要在线全量检索时，再评估 B。
+
+### 15.2 硬约束：必须有代理
+
+飞书开放平台用 `app_id` + `app_secret` 换 `tenant_access_token`，token 是应用级凭证。静态页放 secret 等于公开，且浏览器直连 `open.feishu.cn` 会被跨域拦截。因此：
+
+> 前端只跟代理说话，代理持有 secret 并调用飞书。代理与 §11.3 的抓取服务可以合成同一个进程。
+
+仓库当前**没有**后端源码（8787 是仓外服务），所以代理无论如何要补，不是为飞书新增的架构成本。
+
+### 15.3 D 方案：飞书工作台 H5
+
+**需要的外部条件**：可公网访问的 HTTPS 域名（GitHub Pages 域名在国内不稳，私有仓库 Pages 还会 404）、飞书自建应用、工作台应用配置（可信域名 / 桌面端与移动端主页）。
+
+**代码改动**：无必需改动。可选加一个能力位——`checkBackend`（972）读 `/api/health` 返回的 `feishu: true`，用于在设置页显示"运行于飞书"状态。
+
+**验收清单（必须在真机做，不能靠推断）**
+
+1. 飞书 iOS / Android 客户端打开 → 编辑一个产品 → 杀掉 App 重开 → 数据仍在（验证 WebView 的 IDB 是否持久）。
+2. 若第 1 条不持久：页面应立即走降级路径，且**降级不自毁**（依赖 §14.3 第 7 条修复）。
+3. 清缓存后数据丢失 → 用 `exportAllData` 备份 → `importAllData` 恢复成功。
+4. 导出 Excel/PPTX 在飞书 WebView 内可下载，或至少能给出可操作的提示（内嵌浏览器下载策略不一）。
+5. 返回键、外链跳转（官网地址）不把用户困在空白页。
+
+**风险**：飞书 WebView 若禁用或清理 IDB，本机库等于易失；因此 **D 上线前必须先完成档 1 的第 4 条修复**（降级键不自毁），并建议同时补图片备份。
+
+### 15.4 A 方案：群机器人通知
+
+**触发点（3 个，全部是已有函数，不新增流程）**
+
+| 事件 | 挂载点 | 消息内容 |
+|---|---|---|
+| 导出完成 | `addExportHistory`（5789）之后 | 项目名 / 格式 / 产品数 / 操作人 / 时间 |
+| 共享库同步失败 | `syncSharedCatalog`（2798）的 `catch` | 失败原因 + 本机已保存提示 |
+| 新竞品入库（可选） | `upsertProduct` 返回 `merged:false` 且 `type==='competitor'` 时聚合 | 一批入库汇总，禁止逐条发 |
+
+**消息形态**：飞书「消息卡片」+ 一个跳转按钮（返回 H5 页面）。不做双向交互（不接事件回调），避免引入公网回调与验签。
+
+**配置与存放**
+
+- `appSettings` 增加 `feishuWebhook`（默认空），设置页在 `settingsSharedUrl`（884）旁加一个输入框，`saveSettings`（3166）读写。
+- webhook 建议只存"代理地址"而不是完整 webhook URL（完整 URL 泄露即可被任意人发消息）；由代理持有真实 webhook。
+- 发送函数 `notifyFeishu(type, payload)`：`POST {API_BASE}/feishu/notify`，`api()`（954）可复用，但失败必须**只 warn 不阻塞主流程**——通知失败不能让导出失败。
+
+**验收**
+
+1. 关闭通知开关 → 导出不报错、不发消息。
+2. 开启 → 导出后 3 s 内群内收到卡片，字段与导出内容一致。
+3. 代理不可达 → 导出照常成功，console 一条 warn。
+4. 连续导出 5 次 → 5 条消息，不合并、不丢。
+
+### 15.5 与现有接口的关系
+
+| 现有 | D/A 是否改 |
+|---|---|
+| `API_BASE`（934）/`api()`（954） | 不改，代理沿用 |
+| `checkBackend`（972） | 可选加 `feishu` 能力位 |
+| `saveSettings`（3166）/`appSettings`（2257） | 加 `feishuWebhook` 一个字段 |
+| `addExportHistory`（5789） | 追加一行 `notifyFeishu('export', …)` |
+| `syncSharedCatalog`（2798）catch | 追加一行 `notifyFeishu('sync_failed', …)` |
+| 存储层（§14） | A 不改；D 依赖档 1 的降级修复 |
+
+### 15.6 明确不做
+
+- 不在前端存 `app_secret`，不直连 `open.feishu.cn`。
+- 不做飞书事件回调 / 双向机器人（需要公网回调与验签，收益不成比例）。
+- 不把多维表格当参数 schema 真源（真源仍是 `field-schema.json`）。
+- 不用 Bitable 的"从其它数据源同步"表（API 只能读，不能增删改）。
+
 ## 附录 A：关键函数索引
 
 | 模块 | 函数（行号） |

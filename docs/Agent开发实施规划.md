@@ -1,6 +1,8 @@
 # CompBench · Agent 开发实施规划
 
-> 版本 v1.1 ｜ 2026-11-29 ｜ 代码基线：`main`，W0-1 / W1-1 已落地（`src/compbench.html` 6279 行）
+> 版本 v1.2 ｜ 2026-11-29 ｜ 代码基线：`main`，W0-1 / W1-1 已落地（`src/compbench.html` 6279 行）
+>
+> v1.2 变更：新增 §1.6 存储基线、§3.2 W7 存储加固与 W8 飞书、§4.11-§4.17 六张新卡；裁决"飞书只做 D+A"，存储先做档 1。
 >
 > 上游依据：`docs/CompBench-架构拆解与设计方案.md`（下称**方案**，v4）、`docs/项目开发进度记录.md`（下称**进度**，v1.3）、`llm-wiki/`
 > 本文只回答一件事：**接下来按什么顺序改、每张卡怎么改、改完怎么证明改对了**。设计理由不在这里重复，一律指向方案章节与 wiki 条目。
@@ -168,6 +170,31 @@ DOMContentLoaded (6227)
 | 5 | 4 条导入入口 / 3 个汇聚点 | 同数据走不同路径结果不同 | W3-* |
 | 6 | 抓取服务在仓库外 | 他人环境不可复现 | W4-1 |
 | 7 | 无测试、CI 不校验 | 回归全靠手工 | W5-1 |
+| 8 | 产品软上限 1000 条；启动合并 O(n²)；降级路径自毁 | 数据量一大就撞墙、丢数据 | W7-*（档 1） |
+| 9 | 飞书工作台 H5 与群通知未接 | 打开方式与通知仍靠人传 | W8-*（D+A） |
+
+### 1.6 存储基线（2026-11-29 实测）
+
+> 完整分析见方案 §14；这里只放执行卡需要的最小事实。
+
+| 层 | 位置 | 说明 |
+|---|---|---|
+| 出厂数据 | `data/*.json`、`data/templates.js` | 只读，启动时 merge |
+| 运行时主库 | IndexedDB `compbench_files`：`kv`（products/projects/ontology_extras）+ `files`（图片 Blob） | 唯一可写全量库 |
+| 小配置 | localStorage `compbench_*`（settings/templates/compare_state/exportHistory/rev） | 预算约 5 MB |
+| 可选同步 | `PUT /api/products` 全量、共享库 URL | 非增量 |
+
+| 容量指标 | 实测 |
+|---|---|
+| 当前 484 条 | 1.56 MB 紧凑 JSON |
+| 单条均值 / 最大 | 3,367 B（`raw_params` 占 1,562 B）/ 16,405 B |
+| 1000 / 2000 / 5000 / 10000 条 | 3.2 / 6.4 / 16.1 / 32.1 MB |
+
+**三条会立刻咬人的现状**（卡内详述）：
+
+- `upsertProduct:1993` 的 `>= 1000` 拒收，是硬墙。
+- `mergeFileCatalog:2593` × `findProductBySku:1947` 是 O(n²)，5000 条启动要秒级。
+- `purgeBloatedLocalStorage:2285` 会删掉 `compbench_idb_fallback_products`——IDB 不可用时每次启动自毁（**现有缺陷**，W7-1 修）。
 
 ---
 
@@ -185,12 +212,16 @@ DOMContentLoaded (6227)
 | C-08 | 弱值判定只能有一个实现（`isWeakModel` / `isWeakBrand`） | 三套名单各说各话（当前就是） |
 | C-09 | 新增字段先改 `data/field-schema.json`，再改代码 | 回到"改 6 处"的老路 |
 | C-10 | 文档与代码同一次提交 | 行号漂移后无法复核 |
+| C-11 | 通知类副作用（飞书消息等）不得阻塞主流程，失败只 warn | 群挂了不能导致导出失败 |
+| C-12 | 降级键 `compbench_idb_fallback_*` 归 `putKv` 所有，任何清理逻辑不得触碰 | IDB 不可用时反复丢库 |
 
 ---
 
 ## 3. 波次总览
 
-执行顺序 = 波次顺序。波内按卡号。标「并行」的可与同波其他卡同时开工。
+执行顺序以 §3.3 为准，编号顺序不代表实施顺序。
+
+### 3.1 架构线（W0-W6）
 
 | 波次 | 目标 | 卡 | 工期 | 风险 | 出波验收 |
 |---|---|---|---|---|---|
@@ -203,6 +234,29 @@ DOMContentLoaded (6227)
 | **W6 分层** | 单文件拆模块 | 见 §4.9 | 1-2 周 | 中 | 触发条件满足才启动 |
 
 **暂缓**：T-12 字段级 provenance（值结构升级）。触发条件见 §4.10。
+
+### 3.2 新增线（W7 存储加固 / W8 飞书）
+
+> 2026-11-29 裁决：飞书**只做 D（工作台 H5）+ A（群通知）**；存储先做**档 1**，档 2/3 只留判据不实施。依据见方案 §14 / §15。
+
+| 波次 | 目标 | 卡 | 工期 | 风险 | 出波验收 |
+|---|---|---|---|---|---|
+| **W7 存储加固（档 1）** | 拆掉 1000 硬墙、启动 O(n²)、降级自毁 | W7-1 → W7-2 → W7-3 → W7-4 | 0.5-1 天 | 低 | 导入 2000 条不报上限；启动合并 < 300 ms；IDB 不可用时刷新不丢 |
+| **W8 飞书（D+A）** | 工作台打开 + 导出通知 | W8-1（A，可先做）、W8-2（D，需外部条件） | 1-1.5 天 | 中（外部依赖） | 飞书真机数据持久；导出后群内 3 s 内收到卡片 |
+
+### 3.3 推荐执行顺序
+
+```
+W7-1（降级自毁，缺陷修复，D 的前置）
+  → W7-2 / W7-3 / W7-4（同批验收，三者互相依赖）
+  → W8-1（A，只依赖代理，不依赖 D）
+  → W8-2（D，等 HTTPS 域名 + 飞书自建应用 + 工作台配置）
+  → 回到 W2-1 继续架构线
+```
+
+理由：W7-1 不修，D 在飞书 WebView 里可能每次刷新丢库；W7-2 放宽上限后若不配 W7-3/W7-4，2000 条会卡死，所以三张卡同批；A 与 D 无依赖，A 可以先交付。
+
+**待外部条件**：W8-2 需要的三样东西（域名 / 应用凭证 / 工作台权限）不由代码决定，卡内标为"阻塞项"，未到位时先做 W8-1。
 
 ---
 
@@ -793,6 +847,315 @@ CDN 的 4 个库（html2canvas / xlsx / jsPDF / pdf.js）下载到 `src/vendor/`
 
 ---
 
+### 4.11 W7-1 降级键自毁修复
+
+| 项 | 内容 |
+|---|---|
+| 目标 | IDB 不可用时，降级数据在刷新后仍然存在；同时让降级写入失败可见 |
+| 前置 | 无（**建议第一张做**，D 依赖它） |
+| 工期 | 1 小时 |
+| 风险 | 极低（一处判断 + 一处提示） |
+| 参考 | 方案 §14.3 第 6/7 条、C-12 |
+
+**现状（缺陷）**
+
+```javascript
+// 2285：ours = 所有 compbench_ 开头的键 → 降级键也在清理范围内
+const ours = key.indexOf('compbench_') === 0;
+if (ours || (dropAlien && huge)) { localStorage.removeItem(key); ... }
+```
+
+`bootProductsStore`（2323）的顺序是「读降级键 → 内存合并 → `putKv` 写回 → `purgeBloatedLocalStorage()`」，所以 IDB 不可用时每次启动都会把自己刚写回的数据删掉。
+
+**步骤**
+
+1. `purgeBloatedLocalStorage`（2285）开头加白名单前缀：
+
+```javascript
+const FALLBACK_PREFIX = 'compbench_idb_fallback_';
+// 降级数据归 putKv 所有，清理逻辑不得触碰（C-12）
+if (key.indexOf(FALLBACK_PREFIX) === 0) return;
+```
+
+2. `putKv`（2049）的降级 `setItem` 失败分支，从静默改成一次可见提示：
+
+```javascript
+try { localStorage.setItem(fallbackKey(key), JSON.stringify(value)); }
+catch (e2) {
+  console.warn('[CompBench] 降级写入失败（存储已满）：' + key);
+  if (!window.__fallbackWarned) { window.__fallbackWarned = true; showToast('本机存储已满，数据可能未保存，请先导出备份'); }
+}
+```
+
+3. `getStorageSize`（2385）把降级键也计入，否则设置页显示为 0。
+
+**验收**
+
+```
+# DevTools → Application：先清空 IndexedDB 的 compbench_files
+# 再在 console 执行：idbUnavailable = true; 然后导入一个产品
+localStorage.getItem('compbench_idb_fallback_products')   // 非空
+# 刷新页面
+products.length                                          // 包含刚导入的产品
+localStorage.getItem('compbench_idb_fallback_products')   // 仍然非空（关键）
+```
+
+**回滚**：删掉三处改动。
+
+**坑**：`purgeBloatedLocalStorage` 还有"清理非本应用的大键"能力（`dropAlien`），白名单前缀不要顺手把 `dropAlien` 分支也跳过——只跳过 `compbench_idb_fallback_`。
+
+---
+
+### 4.12 W7-2 解除 1000 条硬墙
+
+| 项 | 内容 |
+|---|---|
+| 目标 | 产品数上限可配置（默认 5000），到阈值只警告不拒收；编辑既有产品永不被拦 |
+| 前置 | W7-1 |
+| 工期 | 1 小时 |
+| 风险 | 低（但必须与 W7-3/W7-4 同批发布） |
+| 参考 | 方案 §14.3 第 1 条、§14.6 |
+
+**锚点**：`upsertProduct`（1979），判定在 1993-1998。
+
+**步骤**
+
+1. 常量集中定义（放在 `DEMO_SEED_SKUS` 附近，2400 左右）：
+
+```javascript
+const PRODUCT_SOFT_CAP = 5000;   // 超过只警告，不再拒收
+```
+
+2. 把 1993 的判断改成"新增时"才检查，且超限只提示：
+
+```javascript
+if (!products.find(x => x.id === prod.id) && products.length >= PRODUCT_SOFT_CAP) {
+  if (!window.__capWarned) {
+    window.__capWarned = true;
+    showToast('产品库已达 ' + products.length + ' 条，建议定期导出备份并清理不再跟踪的机型');
+  }
+}
+```
+
+3. **不要删 `blocked` 字段**，只让它恒为 `false`。现有 5 处调用点在判断它（4040 `if (up.blocked) break;`、4351、4542、4568、4651），保持字段形状可以完全不改调用点，避免把"解除上限"扩散成"改 5 处导入逻辑"。
+
+**验收**
+
+```
+# 浏览器 console 灌 1200 条测试数据后导入一条新产品
+products.length            // 1201，且没有"已达软上限 1000 条"
+# 编辑已有产品一次
+# 期望：不出现任何上限提示，保存成功
+```
+
+**回滚**：恢复常量与原判断。
+
+**坑**：这张卡单独上线会让 1200 条时启动明显变慢——必须和 W7-3（索引）、W7-4（分页）同一批验收，否则等于把墙拆了让用户撞卡顿。
+
+---
+
+### 4.13 W7-3 SKU 索引（去 O(n²)）
+
+| 项 | 内容 |
+|---|---|
+| 目标 | `findProductBySku` 从 O(n) 降到 O(1)，`mergeFileCatalog` 启动合并从 O(n²) 降到 O(n) |
+| 前置 | W7-2 |
+| 工期 | 2-3 小时 |
+| 风险 | 中（索引与 `products` 不同步会导致误合并） |
+| 参考 | 方案 §14.3 第 2 条、§14.4 档 1 第 2 条 |
+
+**锚点**：`skuKey`（1944）、`findProductBySku`（1947）、`upsertProduct`（1979）、`mergeFileCatalog`（2593）、`bootProductsStore`（2323）、`importAllData`（3229）、`mergeSharedProductList`。
+
+**步骤**
+
+1. 加索引与重建函数（放在 `skuKey` 后面）：
+
+```javascript
+let skuIndex = new Map();          // skuKey -> product
+function reindexSkus() {
+  skuIndex = new Map();
+  for (const p of products) {
+    if (!p || isWeakModel(p.model)) continue;   // 弱型号不构成身份，不入索引
+    const k = skuKey(p.brand, p.model);
+    if (k && k !== '||' && !skuIndex.has(k)) skuIndex.set(k, p);
+  }
+}
+```
+
+2. `findProductBySku` 改为先查索引、未命中再回退线性（防索引未建）：
+
+```javascript
+function findProductBySku(brand, model, excludeId) {
+  if (isWeakModel(model)) return null;
+  const k = skuKey(brand, model);
+  if (!k || k === '||') return null;
+  const hit = skuIndex.get(k);
+  if (hit && hit.id !== excludeId) return hit;
+  return products.find(p => p.id !== excludeId && skuKey(p.brand, p.model) === k) || null;
+}
+```
+
+3. 在**所有**整表赋值/批量变更之后调用 `reindexSkus()`：`bootProductsStore` 末尾、`mergeFileCatalog` 开头、`importAllData`、`mergeSharedProductList`、`stripDemoSeeds`、`deleteProduct`。最稳的落点是 `saveProducts()` 末尾加一次（O(n)，可接受），再在启动链补一次。
+
+**验收**
+
+```
+# console：随机 200 组对照
+(() => { let bad = 0; for (let i = 0; i < 200; i++) {
+  const p = products[Math.floor(Math.random() * products.length)];
+  const a = findProductBySku(p.brand, p.model, p.id);
+  const b = products.find(x => x.id !== p.id && skuKey(x.brand, x.model) === skuKey(p.brand, p.model)) || null;
+  if ((a && a.id) !== (b && b.id)) bad++;
+} return bad; })()          // 0
+
+# 启动耗时（2000 条数据）
+performance.now() 打点 mergeFileCatalog 前后 < 300ms
+```
+
+**回滚**：`git revert`（索引是纯附加结构，回滚安全）。
+
+**坑**：`products = ...` 这类重新赋值共 6 处以上，漏一处索引就过期，症状是"导入新产品时合并到了不存在的旧产品"。上线后主动 grep `products = ` 全查一遍。
+
+---
+
+### 4.14 W7-4 产品列表分页
+
+| 项 | 内容 |
+|---|---|
+| 目标 | 1000 条以上时首屏只渲染一页（60 条），DOM 数量恒定 |
+| 前置 | W7-2 |
+| 工期 | 2-3 小时 |
+| 风险 | 低（纯展示层） |
+| 参考 | 方案 §14.3 第 5 条 |
+
+**锚点**：`getVisibleProducts`（3452）、`renderProducts`（3486）、`collectUnmappedParams`（2877）。
+
+**步骤**
+
+1. 加 `let productPage = 1; const PRODUCT_PAGE_SIZE = 60;`。
+2. `getVisibleProducts()` 过滤后不再 `slice`，由 `renderProducts` 做分页；筛选条件变化时 `productPage = 1`。
+3. `renderProducts` 底部渲染分页条（上一页 / 第 x/y 页 / 下一页 / 总条数），复用现有 `btn` 样式。
+4. 计数提示保持"显示 x / y"语义（分页后显示当前页条数 / 总数）。
+
+**验收**
+
+```
+# 1200 条数据
+document.querySelectorAll('.product-card').length   // 60
+# 翻到第 2 页 → 卡片内容变化，页码正确
+# 切换品牌筛选 → 自动回第 1 页
+```
+
+**回滚**：删掉分页逻辑，恢复全量渲染。
+
+**坑**：`collectUnmappedParams()`（2877）每次渲染都全量扫一遍参数键，分页后这一项仍是 O(n×字段)。本卡不要顺手改它，但在 3000 条以上时必须单独优化（档 2）。
+
+---
+
+### 4.15 W8-1 飞书群机器人通知（A）
+
+| 项 | 内容 |
+|---|---|
+| 目标 | 导出完成 / 共享同步失败 → 飞书群收到一条卡片消息；失败不阻塞主流程 |
+| 前置 | 一个能发 HTTP 的代理（可与 W4-1a 合并成同一进程） |
+| 工期 | 0.5 天 |
+| 风险 | 低（纯附加） |
+| 参考 | 方案 §15.2 / §15.4、C-11 |
+
+**锚点**：`appSettings`（2257）、设置页输入框（884 `settingsSharedUrl` 旁）、`saveSettings`（3166）、`addExportHistory`（5789）、`syncSharedCatalog`（2798 的 `catch`）、`api`（954）。
+
+**步骤**
+
+1. `appSettings` 增加 `feishuWebhook: ''`；设置页在 884 后加一个输入框（`settingsFeishuHook`），`saveSettings` 读写。
+2. 新增发送函数（放在 `api` 附近）：
+
+```javascript
+function notifyFeishu(type, payload) {
+  if (!appSettings.feishuWebhook) return;
+  api('/feishu/notify', { method: 'POST', body: { type, payload } })
+    .catch(e => console.warn('[CompBench] 飞书通知失败（不影响主流程）：' + e.message));
+}
+```
+
+3. 挂两个点：
+
+```javascript
+// 5789 addExportHistory 之后
+notifyFeishu('export', { project, format, count: products.length, user: appSettings.userName || '未署名' });
+
+// 2798 syncSharedCatalog 的 catch 内
+notifyFeishu('sync_failed', { reason: (e && e.message) || '未知', pending: products.length });
+```
+
+4. 代理端（与 W4-1a 同一进程）：`POST /feishu/notify` → 组装卡片 → 转发到真实 webhook；真实 URL 只在代理的环境变量里。
+
+**验收**
+
+```
+# 1) 关闭开关 + 清空地址 → 导出成功、无网络请求
+# 2) 填代理地址 → 导出后 3s 内群内收到卡片，字段与导出内容一致
+# 3) 停掉代理 → 导出照常成功，console 一条 warn，不弹错误
+# 4) 连续导出 5 次 → 5 条消息
+```
+
+**回滚**：删掉两个挂载点即可，设置字段留着无害。
+
+**坑**：不要在 `addExportHistory` 里 `await`；不要存完整 webhook URL 到 `localStorage`（泄露即可被任意人发消息）；入库通知必须批量聚合，逐条发会刷屏且触发飞书限流。
+
+---
+
+### 4.16 W8-2 飞书工作台 H5（D）
+
+| 项 | 内容 |
+|---|---|
+| 目标 | 飞书工作台点开即用；WebView 内数据可持久 |
+| 前置 | **W7-1 完成** + 三项外部条件 |
+| 工期 | 0.5-1 天（不含等域名/审批） |
+| 风险 | 中（外部依赖 + WebView 行为不确定） |
+| 参考 | 方案 §15.3 |
+
+**阻塞项（缺一不可，需业务方提供）**
+
+1. 可公网访问的 HTTPS 域名（GitHub Pages 域名国内不稳，私有仓库还会 404）
+2. 飞书自建应用的 `app_id` / `app_secret`
+3. 开放平台里配置工作台应用：主页地址、可信域名、桌面端与移动端入口
+
+**步骤**
+
+1. 把仓库部署到满足第 1 条的域名（纯静态，`python3 -m http.server` 能跑就行）。
+2. 开放平台填主页 `https://<domain>/`（跳到 `src/compbench.html`），可信域名填同一域名。
+3. 可选：`checkBackend`（972）读 `/api/health` 的 `feishu` 位，在设置页显示"运行于飞书"。
+4. 发版给测试用户，按下面清单真机验收。
+
+**验收（必须真机，不能靠推断）**
+
+```
+1. 飞书 iOS / Android 打开 → 改一个产品 → 杀掉 App 重开 → 数据仍在
+2. 若 1 不通过：页面应走降级路径且不自毁（W7-1 已修）
+3. 清缓存 → exportAllData 备份 → importAllData 恢复成功
+4. 导出 Excel/PPTX 在 WebView 内可下载，或给出可操作提示
+5. 返回键、官网外链跳转不把用户困在空白页
+```
+
+**回滚**：工作台下线该应用入口即可，代码无改动。
+
+**坑**：飞书 WebView 对 IDB 的策略没有公开稳定承诺，第 1 条不过就必须重新评估 D 的可行性——那时要么接受"每次进页面从备份/共享库恢复"，要么回到浏览器使用。**不要在没有真机结论前宣布 D 完成**。
+
+---
+
+### 4.17 档 2 / 档 3（只留判据，不实施）
+
+| 触发指标 | 阈值 | 必须做 |
+|---|---|---|
+| 产品条数 | > 3000 | IDB 拆表（`keyPath: 'id'` + `by_sku`/`by_brand`/`by_updatedAt` 索引），DB 版本 2→3 迁移 |
+| 全量同步体量 | > 3 MB | `PUT` 改 `PATCH` 增量（`dirty` + `updatedAt` 游标） |
+| 产品条数 | > 20000 或需多人并发写 | 前端只留工作集，全量放服务端 / 多维表格 |
+| 设置页 IDB 占用 | > 200 MB | 图片按需加载 + 配额治理（当前 `loading` 未设置，484 张一次性请求） |
+
+实施前先按 §6.3 更新方案 §14.4，再开卡。
+
+---
+
 ## 5. 通用验收手册
 
 ### 5.1 启动
@@ -899,10 +1262,10 @@ curl -sI https://ziyihan13-cyber.github.io/AI-Compench/ | head -1
 
 | 卡 | 原编号 | 状态 |
 |---|---|---|
-| W0-1 | T-17（扩展） | 未开始 |
-| W0-2 | R-03 缓解 | 未开始 |
-| W1-1 | T-15 | 未开始 |
-| W1-2 | T-20（新） | 未开始，需人工确认 |
+| W0-1 | T-17（扩展） | ✅ 完成（2026-11-29） |
+| W0-2 | R-03 缓解 | ⛔ 取消（已有兜底，实测无破图） |
+| W1-1 | T-15 | ✅ 完成（2026-11-29） |
+| W1-2 | T-20（新） | 未开始，**需人工确认**（44 条候选已列出） |
 | W2-1 | T-05 | 未开始 |
 | W2-2 | T-06 | 未开始 |
 | W2-3 | T-07 | 未开始 |
@@ -914,6 +1277,12 @@ curl -sI https://ziyihan13-cyber.github.io/AI-Compench/ | head -1
 | W4-1b | T-11（后半）+ T-19 | 未开始 |
 | W5-1 | T-16（前半） | 未开始 |
 | W5-2 | P2-5 | 未开始，需确认 |
+| W7-1 | 新（方案 §14.3-7 / C-12） | 未开始，**建议下一张** |
+| W7-2 | 新（方案 §14.3-1） | 未开始 |
+| W7-3 | 新（方案 §14.3-2） | 未开始 |
+| W7-4 | 新（方案 §14.3-5） | 未开始 |
+| W8-1 | 新（方案 §15.4，飞书 A） | 未开始 |
+| W8-2 | 新（方案 §15.3，飞书 D） | 未开始，**外部条件阻塞** |
 | W6 | T-13 / T-14 | 暂缓 |
 | — | T-12 | 暂缓 |
 
@@ -923,7 +1292,10 @@ curl -sI https://ziyihan13-cyber.github.io/AI-Compench/ | head -1
 # 一次性打印本文依赖的全部锚点真实行号
 for f in getParam setParam canonicalFieldName valueFitsField sanitizeFieldValue \
   normalizeProductParams parseImportedSheet ingestFromParsed parsePageDoc isWeakModel \
-  findProductBySku hasProductIdentity mergeFileCatalog renderAlignReview remapAllProducts; do
+  findProductBySku hasProductIdentity mergeFileCatalog renderAlignReview remapAllProducts \
+  upsertProduct saveProducts bootProductsStore purgeBloatedLocalStorage getStorageSize \
+  renderProducts getVisibleProducts exportAllData importAllData addExportHistory \
+  syncSharedCatalog checkBackend uploadProductImage; do
   grep -nE "^(async )?function $f\(" src/compbench.html | sed "s/^/$f -> /"
 done
 wc -l src/compbench.html
@@ -939,4 +1311,6 @@ wc -l src/compbench.html
 | 每个模块现在干什么 | 方案 §4 M0-M17、附录 A |
 | 缺陷细节与复现 | 方案 §10、`llm-wiki/issues/001-003` |
 | 改到哪一步了 | 进度文档 §二 / §五 |
+| 存储能装多少、先崩在哪、怎么分档 | 方案 §14（执行卡：本文 §4.11-§4.14、§4.17） |
+| 飞书接哪一层、为什么只做 D+A | 方案 §15（执行卡：本文 §4.15-§4.16） |
 | **下一张卡怎么改、怎么验** | **本文 §4 / §5** |

@@ -1944,11 +1944,26 @@ function composeCapabilityRollups(next) {
 function skuKey(brand, model) {
   return String(brand || '').toLowerCase().replace(/\s+/g, '') + '||' + String(model || '').toLowerCase().replace(/\s+/g, '');
 }
+// SKU 索引：findProductBySku 降为 O(1)，mergeFileCatalog 从 O(n²) 回到 O(n)。
+// 弱型号不构成身份，不入索引；索引过期时 findProductBySku 会回退线性查找并自愈。
+let skuIndex = new Map();
+function indexProduct(p) {
+  if (!p || isWeakModel(p.model)) return;
+  const k = skuKey(p.brand, p.model);
+  if (k && k !== '||' && !skuIndex.has(k)) skuIndex.set(k, p);
+}
+function reindexSkus() {
+  skuIndex = new Map();
+  for (const p of products) indexProduct(p);
+}
 function findProductBySku(brand, model, excludeId) {
   // 弱型号（Unknown / N/A / 空）不构成身份，不参与 SKU 匹配，否则 44 条 imou 产品会撞成同一个键
   if (isWeakModel(model)) return null;
   const k = skuKey(brand, model);
   if (!k || k === '||') return null;
+  const hit = skuIndex.get(k);
+  // 命中后校验仍是同一 SKU：品牌/型号被编辑过时索引会过期，回退线性查找兜底（不写回索引，交给 reindexSkus 统一重建）
+  if (hit && hit.id !== excludeId && skuKey(hit.brand, hit.model) === k) return hit;
   return products.find(p => p.id !== excludeId && skuKey(p.brand, p.model) === k) || null;
 }
 function mergeParamsInto(target, incoming) {
@@ -1994,14 +2009,16 @@ function upsertProduct(prod, opts) {
       return { product: exist, merged: true };
     }
   }
-  if (products.length >= 1000 && !products.find(x => x.id === prod.id)) {
-    showToast('产品库已达软上限 1000 条，请先下架或删除后再入库');
-    return { product: null, merged: false, blocked: true };
+  if (!products.find(x => x.id === prod.id) && products.length >= PRODUCT_SOFT_CAP) {
+    if (!window.__capWarned) {
+      window.__capWarned = true;
+      showToast('产品库已超过 ' + PRODUCT_SOFT_CAP + ' 条，建议导出备份并清理不再跟踪的机型');
+    }
   }
   normalizeProductParams(prod);
   markProductCompleteness(prod);
   stampProduct(prod, srcLabel);
-  if (!products.find(x => x.id === prod.id)) products.push(prod);
+  if (!products.find(x => x.id === prod.id)) { products.push(prod); indexProduct(prod); }
   return { product: prod, merged: false };
 }
 
@@ -2058,9 +2075,17 @@ async function putKv(key, value) {
       tx.onabort = () => { if (!done) { done = true; reject(tx.error || new Error('tx abort')); } };
     });
   } catch (e) {
-    // IndexedDB 不可用：静默降级到 localStorage，不打扰用户（后端 SQLite 才是数据真相源）
+    // IndexedDB 不可用：降级到 localStorage。写失败必须可见，否则用户以为已经保存了
     idbUnavailable = true;
-    try { localStorage.setItem(fallbackKey(key), JSON.stringify(value)); } catch (e2) {}
+    try {
+      localStorage.setItem(fallbackKey(key), JSON.stringify(value));
+    } catch (e2) {
+      console.warn('[CompBench] 降级写入失败（本机存储已满）：' + key);
+      if (!window.__fallbackWarned) {
+        window.__fallbackWarned = true;
+        try { showToast('本机存储已满，数据可能未保存，请先导出备份'); } catch (e3) {}
+      }
+    }
   }
 }
 async function getKv(key) {
@@ -2238,6 +2263,8 @@ let currentTemplateIdx = 0;
 let productFilter = 'all';
 let productBrandFilter = 'all';
 let productModelQuery = '';
+let productPage = 1;
+const PRODUCT_PAGE_SIZE = 60;
 let selectedFromLib = new Set();
 let sandboxBrandFilter = 'all';
 let sandboxCategoryFilter = 'all';
@@ -2283,6 +2310,8 @@ function purgeBloatedLocalStorage(dropAlien) {
   const removed = [];
   listLocalStorageKeys().forEach(key => {
     if (LS_TINY_KEYS[key]) return;
+    // 降级数据由 putKv 独占管理：IDB 不可用时它就是唯一的数据副本，清理逻辑不得触碰（C-12）
+    if (key.indexOf('compbench_idb_fallback_') === 0) return;
     const bytes = localStorageBytes(key);
     const ours = key.indexOf('compbench_') === 0;
     const huge = bytes > 24 * 1024;
@@ -2331,6 +2360,7 @@ async function bootProductsStore() {
     purgeBloatedLocalStorage();
   } catch (e) {}
   products.forEach(p => { normalizeProductParams(p); markProductCompleteness(p); });
+  reindexSkus();
 }
 function refreshStorageHint() {
   const el = document.getElementById('settingsStorageSize');
@@ -2393,6 +2423,8 @@ const DEFAULT_PRODUCTS = [];   // 自有产品改为从 data/own_products.json �
 const DEFAULT_PROJECTS = [];
 const DEFAULT_EXPORT_HISTORY = [];
 const DEMO_SEED_SKUS = ['dahua||heroh5js', 'imou||ranger2c', 'dahua||heroh8f', '小米||智能摄像机2云台版'];
+// 产品库软上限：超过只提醒不再拒收（拒收会让批量导入静默丢后半段）
+const PRODUCT_SOFT_CAP = 5000;
 function isDemoSeed(p) {
   if (!p) return true;
   if (/^p[1-7]$/.test(p.id)) return true;
@@ -2592,6 +2624,7 @@ function applyCatalogImage(target, catalogImage) {
 
 async function mergeFileCatalog() {
   try {
+    reindexSkus();   // 入口先对齐索引：启动链里 products 可能刚从 IDB 恢复
     if (stripDemoSeeds()) saveProducts();
     let changed = 0;
     products.forEach(p => {
@@ -2834,6 +2867,7 @@ function saveProducts() {
     return copy;
   });
   saveData('products', serializable);
+  reindexSkus();   // 产品集合可能被赋值/过滤/删除过，保存时重建索引（O(n)，远低于原先的 O(n²) 查找）
   scheduleApiSync();
 }
 function slimProjectProduct(cp) {
@@ -3428,6 +3462,7 @@ function renderTemplateList() {
 // ===== Products =====
 function switchProdTab(el, tab) {
   productFilter = tab;
+  productPage = 1;
   el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   renderProducts();
@@ -3457,10 +3492,12 @@ function getVisibleProducts() {
 }
 function filterProductBrand(brand) {
   productBrandFilter = brand || 'all';
+  productPage = 1;
   renderProducts();
 }
 function filterProductModel(q) {
   productModelQuery = String(q || '');
+  productPage = 1;
   renderProducts();
   const box = document.getElementById('productModelSearch');
   if (box && box.value !== productModelQuery) box.value = productModelQuery;
@@ -3498,7 +3535,13 @@ function renderProducts() {
     grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#9ca3af;padding:40px">当前筛选下没有产品</div>';
     return;
   }
-  grid.innerHTML = list.map(p => {
+  // 分页：1000 条以上时全量渲染会把 DOM 拖死，首屏只画一页
+  const pages = Math.max(1, Math.ceil(list.length / PRODUCT_PAGE_SIZE));
+  if (productPage > pages) productPage = pages;
+  if (productPage < 1) productPage = 1;
+  const pageStart = (productPage - 1) * PRODUCT_PAGE_SIZE;
+  const pageList = list.slice(pageStart, pageStart + PRODUCT_PAGE_SIZE);
+  grid.innerHTML = pageList.map(p => {
     const img = renderProductImage(p);
     const params = Object.entries(p.params || {}).slice(0, 3).map(([k, v]) => escapeHtml(k) + ': ' + escapeHtml(v)).join(' | ');
     const hasSheet = (p.datasheet || p.datasheetStorage) ? '<span class="badge badge-green" style="margin-left:6px">datasheet</span>' : '';
@@ -3514,6 +3557,24 @@ function renderProducts() {
     const imgUploadBtn = canEdit ? '<button class="product-img-upload" data-admin-only onclick="event.stopPropagation();uploadProductImage(\'' + p.id + '\')" title="手动上传">&#128228;</button>' : '';
     return '<div class="product-card-mini" style="position:relative"><input type="checkbox" class="checkbox" aria-label="选择产品 ' + escapeHtml(p.brand + ' ' + p.model) + '" style="position:absolute;top:8px;left:8px;z-index:2" ' + checked + ' onclick="event.stopPropagation();toggleProductSelection(\'' + p.id + '\')"><div class="product-img-wrap">' + img + imgUploadBtn + '</div><div class="product-info"><div class="product-brand">' + escapeHtml(p.brand) + '</div><div class="product-model">' + escapeHtml(p.model) + incomplete + hasSheet + '</div><div class="product-meta">' + escapeHtml(params) + '</div>' + provenance + '<div class="product-actions"><button class="btn btn-sm btn-ghost" onclick="viewProductParams(\'' + p.id + '\')">参数</button>' + sheetBtns + editBtns + '</div></div></div>';
   }).join('');
+  const pager = productPagerHtml(list.length, pages);
+  if (pager) grid.insertAdjacentHTML('beforeend', pager);
+}
+function productPagerHtml(total, pages) {
+  if (pages <= 1) return '';
+  const btn = (label, n, off) => '<button class="btn btn-sm ' + (off ? 'btn-ghost' : 'btn-secondary') + '"' +
+    (off ? ' disabled' : ' onclick="goProductPage(' + n + ')"') + '>' + label + '</button>';
+  return '<div style="grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:center;padding:16px 0 4px;font-size:13px;color:#475569">' +
+    btn('上一页', productPage - 1, productPage <= 1) +
+    '<span>第 ' + productPage + ' / ' + pages + ' 页 · 共 ' + total + ' 台</span>' +
+    btn('下一页', productPage + 1, productPage >= pages) +
+    '</div>';
+}
+function goProductPage(n) {
+  productPage = n;
+  renderProducts();
+  const grid = document.getElementById('product-grid');
+  try { if (grid) grid.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
 }
 function productPlaceholderImage(p) {
   const brand = escapeHtml(p.brand);

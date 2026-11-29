@@ -117,6 +117,8 @@ python3 -m http.server 8000
 | 导出历史 | 文件大小是固定值，"下载"按钮仅提示，未真正重出文件 |
 | 依赖 CDN | html2canvas / xlsx / jsPDF / pdf.js 走 CDN，内网环境导出不可用 |
 | 无自动化测试 | 回归依赖手工清单（见 `docs/项目开发进度记录.md` 的验收用例） |
+| 产品库软上限 5000 条 | 超过只提示不拒收（`PRODUCT_SOFT_CAP`）；列表按 60 条/页分页（`PRODUCT_PAGE_SIZE`），5000 条以上建议先做档 2 存储拆表 |
+| 浏览器存储降级 | IndexedDB 不可用时写 `localStorage` 的 `compbench_idb_fallback_*`；这些键不会被清理逻辑删除，写入失败会 toast 提示 |
 
 ## 文档
 
@@ -124,7 +126,7 @@ python3 -m http.server 8000
 |---|---|
 | [`docs/CompBench-架构拆解与设计方案.md`](docs/CompBench-架构拆解与设计方案.md) | 行号地图、M0-M17 模块拆解、数据模型、问题清单、改造方案与演进路线 |
 | [`docs/项目开发进度记录.md`](docs/项目开发进度记录.md) | 当前状态、任务看板（T-xx）、决策记录（ADR）、风险清单 |
-| [`docs/Agent开发实施规划.md`](docs/Agent开发实施规划.md) | 可执行的开发实施规划：W0-W6 波次、任务卡（锚点/步骤/验收/回滚）、验收手册 |
+| [`docs/Agent开发实施规划.md`](docs/Agent开发实施规划.md) | 可执行的开发实施规划：W0-W8 波次、任务卡（锚点/步骤/验收/回滚）、验收手册 |
 | [`llm-wiki/README.md`](llm-wiki/README.md) | 知识库索引：为什么不这么做、踩过什么坑 |
 
 ## 开发约定

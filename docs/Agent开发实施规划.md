@@ -1,6 +1,8 @@
 # CompBench · Agent 开发实施规划
 
-> 版本 v1.2 ｜ 2026-11-29 ｜ 代码基线：`main`，W0-1 / W1-1 已落地（`src/compbench.html` 6279 行）
+> 版本 v1.3 ｜ 2026-11-29 ｜ 代码基线：`main`，W0-1 / W1-1 / W7 已落地（`src/compbench.html` 6340 行）
+>
+> v1.3 变更：W7-1~W7-4 全部完成（§4.11-§4.14 补实施记录与实测数据），§1.1/§1.2/§1.4/§1.5/§1.6、§3.1/§3.2/§3.3、附录 A 状态同步；下一张建议 W8-1。
 >
 > v1.2 变更：新增 §1.6 存储基线、§3.2 W7 存储加固与 W8 飞书、§4.11-§4.17 六张新卡；裁决"飞书只做 D+A"，存储先做档 1。
 >
@@ -17,7 +19,7 @@
 2. 本文 §1 基线、§2 约束
 3. 本文 §3 波次表，选定**一张**任务卡
 4. 该卡「参考」列出的方案章节 / wiki 条目
-5. 用 §1.2 锚点表定位代码，**不要通读 6279 行 HTML**
+5. 用 §1.2 锚点表定位代码，**不要通读 6340 行 HTML**
 
 ### 0.2 一次只做一张卡
 
@@ -83,8 +85,8 @@
 
 | 项 | 实测值 | 复核命令 |
 |---|---|---|
-| 分支 / HEAD | `main`，W0-1 与 W1-1 已在本地提交 | `git log --oneline -3` |
-| 应用主体 | `src/compbench.html` 6279 行 / 362 KB（W1-1 前为 9672 行 / 464 KB） | `wc -l src/compbench.html` |
+| 分支 / HEAD | `main`，W0-1 / W1-1 / W7 已在本地提交 | `git log --oneline -3` |
+| 应用主体 | `src/compbench.html` 6340 行 / 373 KB（W1-1 前为 9672 行 / 464 KB；W1-1 后 6279 行，W7 +61 行） | `wc -l src/compbench.html` |
 | 内嵌数据 | **已移除**：`DEFAULT_TEMPLATES` / `DEFAULT_PRODUCTS` 只剩空壳常量（2391/2392） | `grep -n '^const DEFAULT_' src/compbench.html` |
 | 竞品数据 | `data/products.json` 399 条，`type` 全为 `competitor` | 见 §5.3 |
 | 自有产品 | `data/own_products.json` 86 条（含 1 条 demo，运行时被 `isDemoSeed` 过滤成 85） | 见 §5.3 |
@@ -97,45 +99,52 @@
 ### 1.2 锚点表（按函数名定位，行号为当前值）
 
 > 行号会漂移。永远先 `grep -n "function <名字>" src/compbench.html` 拿真实行号，再用本文的行号做**数量级校验**（偏差 > 30 行说明基线变了）。
-> 本节数字为 6279 行版本（W1-1 之后）的实测值；W1-1 之前的历史行号已失效，不要参照旧文档。
+> 本节数字为 **6340 行版本（W7 之后）** 的实测值。W1-1 / W7 之前的历史行号已失效，不要参照旧文档或旧提交。
 
 | 语义 | 函数 / 常量 | 行号 | 备注 |
 |---|---|---|---|
-| 数据目录唯一入口 | `DATA_BASE` / `DATA_PATHS` | 2518 / 2519 | 含 `products/own/shared/ontology` 四项 |
-| 数据加载失败提示 | `dataLoadHint` / `showDataBanner` | 2527 / 2537 | 失败必须可见 |
-| 文件目录合并 | `mergeFileCatalog` | 2593 | 自有产品 → 竞品 → 共享库 |
-| 本体加载 | `bootOntology` | 3106 | 目前 fetch `ontology.json` |
-| 产品库恢复 | `bootProductsStore` | 2323 | IDB → localStorage |
+| 数据目录唯一入口 | `DATA_BASE` / `DATA_PATHS` | 2550 / 2551 | 含 `products/own/shared/ontology` 四项 |
+| 数据加载失败提示 | `dataLoadHint` / `showDataBanner` | 2559 / 2569 | 失败必须可见 |
+| 文件目录合并 | `mergeFileCatalog` | 2625 | 入口先 `reindexSkus()`；自有 → 竞品 → 共享 |
+| 本体加载 | `bootOntology` | 3140 | 目前 fetch `ontology.json` |
+| 产品库恢复 | `bootProductsStore` | 2352 | IDB → localStorage，末尾 `reindexSkus()` |
 | 启动收尾 | `finishBoot` | 1067 | 有 6 s 兜底 |
-| 首屏初始化 | `DOMContentLoaded` | 6227 | 同步渲染 + 异步补数据 |
+| 首屏初始化 | `DOMContentLoaded` | 6288 | 同步渲染 + 异步补数据 |
 | 参数读写 | `getParam` / `setParam` | 1427 / 1441 | **签名不可改** |
 | 字段归一 | `canonicalFieldName` | 1424 | 委托 `window.Ontology` |
 | 值合法性 | `valueFitsField` | 1574 | 30 行硬编码 gates（调用点 1634） |
 | 值清洗 | `sanitizeFieldValue` | 1611 | 字段特判 |
-| 展示单位 | `FIELD_META` | 1409 | 2 处使用（4773/4775） |
+| 展示单位 | `FIELD_META` | 1409 | 2 处使用（4834/4836） |
 | 归一主流程 | `normalizeProductParams` | 1832 | 81 行 / 6 种职责 |
 | 长句拆叶子 | `splitSmartBlob` | 1765 | rollup 组成 |
 | rollup 合成 | `composeCapabilityRollups` | 1914 | 硬编码 `from` |
-| 合并（先到先得） | `mergeParamsInto` | 1954 | 只在空值写入 |
+| 合并（先到先得） | `mergeParamsInto` | 1969 | 只在空值写入 |
 | raw 合并 | `mergeRawParams` | 1519 | |
-| 入库 | `upsertProduct` | 1979 | 走 SKU 去重 |
-| SKU | `skuKey` / `findProductBySku` | 1944 / 1947 | **W0-1 已加弱型号守卫** |
-| 身份判定 | `hasProductIdentity` | 2194 | **W0-1 已改用 isWeakModel/isWeakBrand** |
-| 弱型号 | `isWeakModel` / `isWeakBrand` | 4478 / 4474 | **W0-1 已认 unknown/n-a** |
-| 解析结果应用 | `applyParsedToProduct` | 4482 | |
-| Excel 通道 | `parseImportedSheet` | 4005 | 绕过统一汇聚点 |
-| 文件通道 | `ingestExtractedDocument` | 3980 | |
-| 上传入口 | `ingestUploadedDatasheet` | 3658 | 扩展名分派（其一） |
-| 统一汇聚点 | `ingestFromParsed` | 4331 | |
-| 网页解析 | `parsePageDoc` | 4153 | 截断 20/120 字符 |
-| 文本解析 | `parseDatasheetText` | 4266 | |
-| 附录标签 | `DATASHEET_EXTRA_LABELS` | 4235 | 应改由 schema 生成 |
+| 入库 | `upsertProduct` | 1994 | SKU 去重；超限只警告（2012-2016） |
+| SKU | `skuKey` / `findProductBySku` | 1944 / 1959 | **W0-1 弱型号守卫 + W7-3 `skuIndex`** |
+| 身份判定 | `hasProductIdentity` | 2219 | W0-1 已改用 isWeakModel/isWeakBrand |
+| 弱型号 | `isWeakModel` / `isWeakBrand` | 4539 / 4535 | W0-1 已认 unknown/n-a |
+| 解析结果应用 | `applyParsedToProduct` | 4543 | |
+| Excel 通道 | `parseImportedSheet` | 4066 | 绕过统一汇聚点 |
+| 文件通道 | `ingestExtractedDocument` | 4041 | |
+| 上传入口 | `ingestUploadedDatasheet` | 3719 | 扩展名分派（其一） |
+| 统一汇聚点 | `ingestFromParsed` | 4392 | |
+| 网页解析 | `parsePageDoc` | 4214 | 截断 20/120 字符 |
+| 文本解析 | `parseDatasheetText` | 4327 | |
+| 附录标签 | `DATASHEET_EXTRA_LABELS` | 4296 | 应改由 schema 生成 |
 | 抓取取页 | `fetchPageHtml` / `probeLocalFetch` | 1329 / 1292 | 三级降级 |
-| 重跑映射 | `remapAllProducts` | 2922 | 依赖 raw_params |
-| 对齐页 | `renderAlignReview` | 2993 | dropped 的落地点 |
-| 导出 | `exportExcel` / `exportPPTX` | 5585 / 5645 | 必须同源取值 |
-| 竞品发现 | `runDiscovery` / `bindDiscoveryUpload` | 5939 / 6021 | 上传被 `slice(0,1200)` 截断（6044） |
-| 占位图 | `productPlaceholderImage` / `fixBrokenProductImg` | 3518 / 3529 | 破图已自动回落 |
+| 重跑映射 | `remapAllProducts` | 2956 | 依赖 raw_params |
+| 对齐页 | `renderAlignReview` | 3027 | dropped 的落地点 |
+| 导出 | `exportExcel` / `exportPPTX` | 5646 / 5706 | 必须同源取值 |
+| 竞品发现 | `runDiscovery` / `bindDiscoveryUpload` | 6000 / 6082 | 上传被 `slice(0,1200)` 截断（6105） |
+| 占位图 | `productPlaceholderImage` / `fixBrokenProductImg` | 3579 / 3590 | 破图自动回落 |
+| 产品上限 | `PRODUCT_SOFT_CAP` | 2427 | W7-2：5000，只警告 |
+| 列表分页 | `PRODUCT_PAGE_SIZE` / `renderProducts` | 2267 / 3523 | W7-4：60 条/页 |
+| 存储清理 | `purgeBloatedLocalStorage` | 2309 | W7-1：放过 `compbench_idb_fallback_*` |
+| 降级写入 | `putKv` | 2066 | W7-1：失败可见 |
+| 全库备份 | `exportAllData` / `importAllData` | 3242 / 3263 | 不含图片 Blob |
+| 导出历史 | `addExportHistory` | 5850 | 无裁剪（W8-1 通知挂载点） |
+| 共享同步 | `syncSharedCatalog` | 2831 | W8-1 失败通知挂载点 |
 
 ### 1.3 启动与数据链路（理解 W1 的前提）
 
@@ -158,6 +167,11 @@ DOMContentLoaded (6227)
 - **W0-1**：弱型号判定收口（`isWeakModel` 认 `unknown`/`n-a`，`findProductBySku` 不再让弱型号参与匹配）
 - **W1-1**：数据外置（3427 行内嵌 → `data/own_products.json` 86 条 + `data/templates.js` 15 个；HTML 9672 → 6279 行）
 - **W0-2 判定取消**：破图早已有兜底（`renderProductImage` 的 `onerror` → `fixBrokenProductImg` → 占位图），实测 484 张图 `naturalWidth>0` 且 `broken=0`。残留问题只是 397 条 console 404 噪音，属预期（`data/images/` 未提交），无需改代码
+- **W7-1**：降级键自毁修复（`purgeBloatedLocalStorage` 放过 `compbench_idb_fallback_*`；`putKv` 降级写入失败改为 `console.warn` + 一次 toast）
+- **W7-2**：1000 条硬墙解除（`PRODUCT_SOFT_CAP = 5000`，新增超限只提示不拒收，编辑既有产品永不拦）
+- **W7-3**：SKU 索引（`skuIndex` Map + `indexProduct` / `reindexSkus`，`findProductBySku` 先查索引再线性兜底，启动合并由 O(n²) 降为 O(n)）
+- **W7-4**：产品列表分页（`PRODUCT_PAGE_SIZE = 60`，切换页签/品牌/型号筛选重置回第 1 页）
+- W7 实测（2026-11-29，本地 `http.server` + 浏览器 console）：484 产品 / 85 自有 / 15 模板；首页 60 张卡、「第 1 / 9 页」；`goProductPage(2)` 后 60 张卡、「第 2 / 9 页」；`skuIndex.size = 440`，183 个非弱型号样本对照线性查找 `mismatch 0`，全量键对照 `badCount 0`（唯一重复键 `imou||unknown` 44 条属弱型号预期）；临时灌到 5085 条后 `upsertProduct` 返回 `added:true / blocked:false / warned:true`；`purgeBloatedLocalStorage()` 后降级键存活、`compbench_junk_test` 被清；`[CompBench]` 告警 0 条
 
 ### 1.5 当前缺口（本规划的输入）
 
@@ -170,8 +184,9 @@ DOMContentLoaded (6227)
 | 5 | 4 条导入入口 / 3 个汇聚点 | 同数据走不同路径结果不同 | W3-* |
 | 6 | 抓取服务在仓库外 | 他人环境不可复现 | W4-1 |
 | 7 | 无测试、CI 不校验 | 回归全靠手工 | W5-1 |
-| 8 | 产品软上限 1000 条；启动合并 O(n²)；降级路径自毁 | 数据量一大就撞墙、丢数据 | W7-*（档 1） |
+| 8 | ~~产品软上限 1000 条；启动合并 O(n²)；降级路径自毁~~ → 已修：上限 5000 只警告、SKU 索引、列表分页、降级键受保护 | — | W7-1~W7-4 已完成 |
 | 9 | 飞书工作台 H5 与群通知未接 | 打开方式与通知仍靠人传 | W8-*（D+A） |
+| 10 | 产品列表要渲染全部卡片（484 条时已 60 张/页解决，但筛选仍对全量做 JSON 遍历） | 5000 条时筛选可能卡顿 | 档 2 判据（方案 §14.4） |
 
 ### 1.6 存储基线（2026-11-29 实测）
 
@@ -190,11 +205,11 @@ DOMContentLoaded (6227)
 | 单条均值 / 最大 | 3,367 B（`raw_params` 占 1,562 B）/ 16,405 B |
 | 1000 / 2000 / 5000 / 10000 条 | 3.2 / 6.4 / 16.1 / 32.1 MB |
 
-**三条会立刻咬人的现状**（卡内详述）：
+**三条会立刻咬人的现状（W7 后已全部处理，保留原文以便回溯）**：
 
-- `upsertProduct:1993` 的 `>= 1000` 拒收，是硬墙。
-- `mergeFileCatalog:2593` × `findProductBySku:1947` 是 O(n²)，5000 条启动要秒级。
-- `purgeBloatedLocalStorage:2285` 会删掉 `compbench_idb_fallback_products`——IDB 不可用时每次启动自毁（**现有缺陷**，W7-1 修）。
+- ~~`upsertProduct:1993` 的 `>= 1000` 拒收，是硬墙。~~ → W7-2 改为 `PRODUCT_SOFT_CAP = 5000`，超限只提示不拒收。
+- ~~`mergeFileCatalog:2593` × `findProductBySku:1947` 是 O(n²)，5000 条启动要秒级。~~ → W7-3 加 `skuIndex`，查找 O(1)。
+- ~~`purgeBloatedLocalStorage:2285` 会删掉 `compbench_idb_fallback_products`——IDB 不可用时每次启动自毁（**现有缺陷**，W7-1 修）。~~ → W7-1 已加白名单前缀（C-12）。
 
 ---
 
@@ -226,7 +241,7 @@ DOMContentLoaded (6227)
 | 波次 | 目标 | 卡 | 工期 | 风险 | 出波验收 |
 |---|---|---|---|---|---|
 | **W0 止血** ✅ | 数据不被污染 | W0-1 ✅、W0-2 ⛔取消 | 0.5 天 | 极低 | `findProductBySku('imou','Unknown')===null`；破图本就无 |
-| **W1 数据独立** ◐ | 数据离开代码文件 | W1-1 ✅、W1-2 待确认 | 0.5-1 天 | 低 | 已完成：6279 行；484 产品不变 |
+| **W1 数据独立** ◐ | 数据离开代码文件 | W1-1 ✅、W1-2 待确认 | 0.5-1 天 | 低 | 已完成：6279 行（W7 后 6340）；484 产品不变 |
 | **W2 字段契约** | 字段定义单一真源 | W2-1 → W2-2 → W2-3、W2-4（并行） | 1-2 天 | 低 | 399 条 `params` 哈希不变；本体 80 条 |
 | **W3 通道归一** | 一条导入链 | W3-1 → W3-2 → W3-3 | 2-3 天 | 中 | 三通道键集合一致；dropped 可见 |
 | **W4 抓取加固** | 服务入库 | W4-1a → W4-1b（可与 W2/W3 并行） | 0.5-2 天 | 低 | `/health` 可用；tapo 抓取 ≥ 22 参数 |
@@ -241,15 +256,15 @@ DOMContentLoaded (6227)
 
 | 波次 | 目标 | 卡 | 工期 | 风险 | 出波验收 |
 |---|---|---|---|---|---|
-| **W7 存储加固（档 1）** | 拆掉 1000 硬墙、启动 O(n²)、降级自毁 | W7-1 → W7-2 → W7-3 → W7-4 | 0.5-1 天 | 低 | 导入 2000 条不报上限；启动合并 < 300 ms；IDB 不可用时刷新不丢 |
+| **W7 存储加固（档 1）** ✅ | 拆掉 1000 硬墙、启动 O(n²)、降级自毁 | W7-1 ✅ → W7-2 ✅ → W7-3 ✅ → W7-4 ✅ | 0.5-1 天 | 低 | 已完成（实测见 §4.11-§4.14）：5085 条 `blocked:false`；`skuIndex` 命中 0 偏差；60 条/页；降级键刷新后存活 |
 | **W8 飞书（D+A）** | 工作台打开 + 导出通知 | W8-1（A，可先做）、W8-2（D，需外部条件） | 1-1.5 天 | 中（外部依赖） | 飞书真机数据持久；导出后群内 3 s 内收到卡片 |
 
 ### 3.3 推荐执行顺序
 
 ```
-W7-1（降级自毁，缺陷修复，D 的前置）
-  → W7-2 / W7-3 / W7-4（同批验收，三者互相依赖）
-  → W8-1（A，只依赖代理，不依赖 D）
+W7-1 ✅（降级自毁，缺陷修复，D 的前置）
+  → W7-2 ✅ / W7-3 ✅ / W7-4 ✅（同批验收，三者互相依赖）
+  → W8-1（A，只依赖代理，不依赖 D）   ← 下一张
   → W8-2（D，等 HTTPS 域名 + 飞书自建应用 + 工作台配置）
   → 回到 W2-1 继续架构线
 ```
@@ -851,6 +866,7 @@ CDN 的 4 个库（html2canvas / xlsx / jsPDF / pdf.js）下载到 `src/vendor/`
 
 | 项 | 内容 |
 |---|---|
+| 状态 | ✅ 已完成（2026-11-29） |
 | 目标 | IDB 不可用时，降级数据在刷新后仍然存在；同时让降级写入失败可见 |
 | 前置 | 无（**建议第一张做**，D 依赖它） |
 | 工期 | 1 小时 |
@@ -904,12 +920,20 @@ localStorage.getItem('compbench_idb_fallback_products')   // 仍然非空（关�
 
 **坑**：`purgeBloatedLocalStorage` 还有"清理非本应用的大键"能力（`dropAlien`），白名单前缀不要顺手把 `dropAlien` 分支也跳过——只跳过 `compbench_idb_fallback_`。
 
+**实施记录（2026-11-29，6340 行版本）**
+
+- 白名单落在 `purgeBloatedLocalStorage`（2309）的 `LS_TINY_KEYS` 判断之后、`ours` 判断之前，用字面前缀 `'compbench_idb_fallback_'` 而非新常量（避免多一个全局名）：`if (key.indexOf('compbench_idb_fallback_') === 0) return;`。`dropAlien` 分支未被跳过。
+- `putKv`（2066）的降级 `catch` 已加 `console.warn('[CompBench] 降级写入失败（本机存储已满）：' + key)` + 一次性 toast（`window.__fallbackWarned` 守卫，`showToast` 外层再套 `try`，防止提示本身抛出把数据路径带崩）。
+- **第 3 步判断为无需改代码**：`getStorageSize`（2415）本来就是 `listLocalStorageKeys()` 全量求和，降级键天然计入（实测降级键非空时设置页占用不为 0）。
+- 实测：`purgeBloatedLocalStorage()` 后 `compbench_idb_fallback_products` 存活（`fallbackSurvived true`），同批 `compbench_junk_test` 被清（`junkPurged true`，`removed = ["compbench_junk_test"]`）→ 证明白名单是"只放过降级键"，不是"谁都不清"。
+
 ---
 
 ### 4.12 W7-2 解除 1000 条硬墙
 
 | 项 | 内容 |
 |---|---|
+| 状态 | ✅ 已完成（2026-11-29） |
 | 目标 | 产品数上限可配置（默认 5000），到阈值只警告不拒收；编辑既有产品永不被拦 |
 | 前置 | W7-1 |
 | 工期 | 1 小时 |
@@ -952,12 +976,20 @@ products.length            // 1201，且没有"已达软上限 1000 条"
 
 **坑**：这张卡单独上线会让 1200 条时启动明显变慢——必须和 W7-3（索引）、W7-4（分页）同一批验收，否则等于把墙拆了让用户撞卡顿。
 
+**实施记录（2026-11-29，6340 行版本）**
+
+- `const PRODUCT_SOFT_CAP = 5000;` 落在 2427，紧贴 `DEMO_SEED_SKUS`（2425）之后，带一行注释说明"拒收会让批量导入静默丢后半段"。
+- `upsertProduct`（1994）的判定在 2012-2017：`if (!products.find(x => x.id === prod.id) && products.length >= PRODUCT_SOFT_CAP)` → `window.__capWarned` 一次性 toast。**不再有拒绝分支**。
+- 与计划第 3 步的偏差：`blocked` 字段被**整体删除**（返回值只剩 `{product, merged}`），实测 5 处调用点（4040 / 4351 / 4542 / 4568 / 4651）全部是 `if (up.blocked)` 形式的真值判断，字段缺失即 `undefined`，等价 `false`，行为不变。若日后需要显式字段可再加回 `blocked: false`。
+- 实测：临时灌到 4600 条假数据后 `upsertProduct` 新增一条 → `total 5085 / added true / blocked false / merged false / warned true`；清理后 `after 484`。编辑既有产品路径（2012 之前的合并分支）根本不经过上限判断，天然不被拦。
+
 ---
 
 ### 4.13 W7-3 SKU 索引（去 O(n²)）
 
 | 项 | 内容 |
 |---|---|
+| 状态 | ✅ 已完成（2026-11-29） |
 | 目标 | `findProductBySku` 从 O(n) 降到 O(1)，`mergeFileCatalog` 启动合并从 O(n²) 降到 O(n) |
 | 前置 | W7-2 |
 | 工期 | 2-3 小时 |
@@ -1016,12 +1048,21 @@ performance.now() 打点 mergeFileCatalog 前后 < 300ms
 
 **坑**：`products = ...` 这类重新赋值共 6 处以上，漏一处索引就过期，症状是"导入新产品时合并到了不存在的旧产品"。上线后主动 grep `products = ` 全查一遍。
 
+**实施记录（2026-11-29，6340 行版本）**
+
+- `let skuIndex`（1949）+ `indexProduct`（1950，单条入索引，`!has(k)` 先到先得）+ `reindexSkus`（1955，整表重建）都放在 `skuKey` 之后。
+- `findProductBySku`（1959）改为"索引命中 → 校验 `skuKey(hit) === k` → 未命中/校验失败则线性兜底"。校验这一步防的是"品牌或型号被编辑过、索引还指旧键"的误合并。
+- `upsertProduct` 的 push 分支（2021）在 `products.push(prod)` 后紧跟 `indexProduct(prod)`，增量维护。
+- 整表重建落点 3 处：`saveProducts`（2870，唯一写盘出口，所有批量改动最终都会经过它）、`bootProductsStore` 末尾（2363）、`mergeFileCatalog` 入口（2627）。`importAllData` / `mergeSharedProductList` 走 `saveProducts`，无需单独加。
+- 实测：`skuIndex.size = 440`（484 条减去 44 条弱型号 = 440，符合预期）；183 个随机非弱型号样本对照线性查找 `mismatch 0`；对索引全部键做 `skuKey(map值) === 键` 校验 `badCount 0`；重复键仅 `imou||unknown` 计 1 组 44 条（弱型号，按设计不入索引）。
+
 ---
 
 ### 4.14 W7-4 产品列表分页
 
 | 项 | 内容 |
 |---|---|
+| 状态 | ✅ 已完成（2026-11-29） |
 | 目标 | 1000 条以上时首屏只渲染一页（60 条），DOM 数量恒定 |
 | 前置 | W7-2 |
 | 工期 | 2-3 小时 |
@@ -1049,6 +1090,15 @@ document.querySelectorAll('.product-card').length   // 60
 **回滚**：删掉分页逻辑，恢复全量渲染。
 
 **坑**：`collectUnmappedParams()`（2877）每次渲染都全量扫一遍参数键，分页后这一项仍是 O(n×字段)。本卡不要顺手改它，但在 3000 条以上时必须单独优化（档 2）。
+
+**实施记录（2026-11-29，6340 行版本）**
+
+- `let productPage = 1; const PRODUCT_PAGE_SIZE = 60;` 落在 2266-2267（`productBrandFilter` 等筛选状态附近）。
+- `renderProducts`（3523）在拿完 `list` 之后算 `pages`、夹紧 `productPage`、`slice(pageStart, pageStart + 60)` 渲染；空列表分支保留原「当前筛选下没有产品」。
+- 分页条 `productPagerHtml`（3563）用 `grid-column:1/-1` 占满栅格，`pages <= 1` 时返回空串（484 条时不会出现单页分页条）；`goProductPage`（3573）重渲染 + `scrollIntoView`。
+- 重置回第 1 页的 3 个入口：`switchProdTab`（3465）、`filterProductBrand`（3495）、`filterProductModel`（3500）。
+- 计数提示保持原语义（3531）：筛选后为「显示 x / y」，未筛选为「· N 台」——即总数而非当前页条数，因为分页条里已写「第 m / n 页 · 共 N 台」。
+- 实测：首页 `cards 60`；`goProductPage(2)` 后 `cards 60`、文案「第 2 / 9 页 · 共 484 台」（`ceil(484/60) = 9`）。
 
 ---
 
@@ -1277,11 +1327,11 @@ curl -sI https://ziyihan13-cyber.github.io/AI-Compench/ | head -1
 | W4-1b | T-11（后半）+ T-19 | 未开始 |
 | W5-1 | T-16（前半） | 未开始 |
 | W5-2 | P2-5 | 未开始，需确认 |
-| W7-1 | 新（方案 §14.3-7 / C-12） | 未开始，**建议下一张** |
-| W7-2 | 新（方案 §14.3-1） | 未开始 |
-| W7-3 | 新（方案 §14.3-2） | 未开始 |
-| W7-4 | 新（方案 §14.3-5） | 未开始 |
-| W8-1 | 新（方案 §15.4，飞书 A） | 未开始 |
+| W7-1 | 新（方案 §14.3-7 / C-12） | ✅ 完成（2026-11-29） |
+| W7-2 | 新（方案 §14.3-1） | ✅ 完成（2026-11-29） |
+| W7-3 | 新（方案 §14.3-2） | ✅ 完成（2026-11-29） |
+| W7-4 | 新（方案 §14.3-5） | ✅ 完成（2026-11-29） |
+| W8-1 | 新（方案 §15.4，飞书 A） | 未开始，**建议下一张** |
 | W8-2 | 新（方案 §15.3，飞书 D） | 未开始，**外部条件阻塞** |
 | W6 | T-13 / T-14 | 暂缓 |
 | — | T-12 | 暂缓 |

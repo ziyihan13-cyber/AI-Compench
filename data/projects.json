@@ -1,0 +1,96 @@
+{
+  "source": "Imou Product Comparison 20260710 (2).xlsx",
+  "note": "Excel 数据 sheet 对应的长期项目基线。仅在首次启动时注入；已存在的项目不会被覆盖，后续新增项目请直接保存到浏览器存储。",
+  "projects": [
+    {
+      "id": "proj_sheet_cube_camera",
+      "name": "Cube Camera",
+      "category": "Cube Camera",
+      "desc": "由 Excel sheet「Cube Camera」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_pt_camera",
+      "name": "PT Camera",
+      "category": "PT Camera",
+      "desc": "由 Excel sheet「PT Camera」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_dual_lens_indoor_cam",
+      "name": "Dual-lens Indoor Cam",
+      "category": "Dual-lens Indoor Cam",
+      "desc": "由 Excel sheet「Dual-lens Indoor Cam」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_bullet",
+      "name": "Bullet",
+      "category": "Bullet",
+      "desc": "由 Excel sheet「Bullet」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_outdoor_pt",
+      "name": "Outdoor PT",
+      "category": "Outdoor PT",
+      "desc": "由 Excel sheet「Outdoor PT」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_battery_camera",
+      "name": "Battery Camera",
+      "category": "Battery Camera",
+      "desc": "由 Excel sheet「Battery Camera 」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_multi_lens_outdoor_cam",
+      "name": "Multi-lens Outdoor Cam",
+      "category": "Multi-lens Outdoor Cam",
+      "desc": "由 Excel sheet「Multi-lens Outdoor Cam」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_bulb_cam",
+      "name": "Bulb Cam",
+      "category": "Bulb Cam",
+      "desc": "由 Excel sheet「Bulb Cam」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_eyeball_dome",
+      "name": "Eyeball&Dome",
+      "category": "Eyeball&Dome",
+      "desc": "由 Excel sheet「Eyeball&Dome」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_floodlight",
+      "name": "FloodLight",
+      "category": "FloodLight",
+      "desc": "由 Excel sheet「FloodLight」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_wifi_nvr",
+      "name": "WiFi NVR",
+      "category": "WiFi NVR",
+      "desc": "由 Excel sheet「WiFi NVR」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_poe_series",
+      "name": "PoE series",
+      "category": "PoE series",
+      "desc": "由 Excel sheet「PoE series 」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_doorbell",
+      "name": "Doorbell",
+      "category": "Doorbell",
+      "desc": "由 Excel sheet「Doorbell」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_vdp",
+      "name": "VDP",
+      "category": "VDP",
+      "desc": "由 Excel sheet「VDP」生成的长期项目"
+    },
+    {
+      "id": "proj_sheet_peephole",
+      "name": "Peephole",
+      "category": "Peephole",
+      "desc": "由 Excel sheet「Pe」生成的长期项目"
+    }
+  ]
+}

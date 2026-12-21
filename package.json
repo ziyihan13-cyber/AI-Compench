@@ -1,8 +1,9 @@
 {
   "name": "compbench-fetch",
   "private": true,
-  "description": "CompBench 本机 Playwright 抓取辅助",
+  "description": "IMOU-Compass 本机 Playwright 抓取辅助",
   "dependencies": {
+    "better-sqlite3": "^13.2.0",
     "playwright": "^1.49.1"
   }
 }

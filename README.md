@@ -1,4 +1,4 @@
-# CompBench · 产品参数对比与沙盘工具
+# IMOU-Compass · 产品参数对比与竞品洞察
 
 面向摄像机/智能家居品类的竞品参数工作台：把各家官网与规格书里千奇百怪的参数，归一到同一套中文规范名下，再做横向对比、二维沙盘和 PPT/PDF/Excel 导出。
 
@@ -22,31 +22,43 @@
 
 ## 快速开始
 
-浏览器禁止 `file://` 读取本地数据文件，**必须走 HTTP**：
+推荐直接启动一体化 Node 服务：它同时提供静态页面、SQLite 数据库和 AI 代理。
 
-```bash
-# 在仓库根目录
-python3 -m http.server 8000
-# 打开 http://localhost:8000/  （会自动跳到 src/compbench.html）
+```powershell
+npm install
+$env:DEEPSEEK_API_KEY="sk-你的key"   # 不配也能用，AI 分析会自动降级为本地摘要
+node server/server.js
+# 打开 http://127.0.0.1:8787/
 ```
 
-如果直接双击 `index.html`，页面会显示红色提示条告诉你需要本地服务——这是预期行为，不是故障。
+数据库文件：`data/compbench.db`（SQLite）。首次启动会从 `data/products.json`、`data/projects.json`、`data/templates.js` 迁移并去重。
 
-### 可选：本机抓取服务
-
-官网抓取支持三级降级：本机 Playwright 服务 → 公共 CORS 代理 → 直连。
-本机服务默认地址 `http://127.0.0.1:8766`，提供 `/health` 与 `/fetch?url=`，依赖 `package.json` 里的 `playwright`。
-
-### 可选：后端同步
-
-默认纯本机模式（数据存在浏览器 IndexedDB）。若在同源 `8787` 端口起后端，会自动启用团队共享：
+### 主要 API
 
 | 端点 | 用途 |
 |---|---|
-| `GET /api/health` | 探活 + 下发 `authEnabled` |
-| `POST /api/auth/{login,register,logout}` | 认证 |
-| `GET/PUT /api/products` | 产品库全量同步 |
+| `GET /api/health` | 探活、数据库状态、模型与数据量 |
+| `GET/PUT /api/products` | 产品库全量读写 |
+| `GET/PUT /api/projects` | 项目全量读写 |
+| `GET/PUT /api/templates` | 参数模板全量读写 |
+| `GET/PUT /api/settings` | 系统设置读写 |
+| `GET /api/model` | 查询 DeepSeek 账号可见模型 |
 | `POST /api/analyze` | AI 分析代理（**API Key 只放后端**） |
+
+### 自验清单
+
+1. 打开 `http://127.0.0.1:8787/`，确认标题为 **IMOU-Compass**，仪表盘显示「从项目继续」。
+2. `GET /api/health` 应返回 `ok:true`、`database:"sqlite"`。
+3. 「项目」页应看到 15 个项目；点「打开」只弹详情，不会自动导入。
+4. 在详情弹窗点「导入到参数对比」或「导入到产品沙盘」，确认跳转并加载产品。
+5. 「参数对比」中展开空参数、编辑单元格并刷新，确认值保留。
+6. 「产品库」搜索 `Cue`，确认过滤生效。
+7. 「竞品发现」输入官网链接或昵称，确认能抓取并填入产品。
+8. 「卖点分析」选择范围并抓取，确认热度排行和功能侧重可用。
+9. 配置 Key 后打开 AI 分析，结果开头应显示 `【AI 模型 · deepseek-flash】` 或 `deepseek-v4-pro`。
+10. 导出 Excel / PPTX / PDF / 图片，确认文件可生成。
+
+`data/images/` 为本地图片资源，若仓库未包含，可保留本地目录或自行放入同名文件。
 
 ## 目录结构
 

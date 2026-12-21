@@ -1,1 +1,6 @@
+node_modules/
+data/compbench.db
+data/compbench.db-wal
+data/compbench.db-shm
+*.log
 .DS_Store

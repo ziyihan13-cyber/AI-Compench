@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="XMWnsDl80bxea4rpZp3hE1">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="HMSzMO7jz50gWOuJ2BE9G3">
 <meta http-equiv="Expires" content="0" data-page-node-id="wlHm8XJVf8S56U56pe52NZ">
-<title>CompBench - 产品参数对比与沙盘工具</title>
+<title>IMOU-Compass · 产品参数对比与竞品洞察</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:#f3f4f6;color:#1f2937;overflow:hidden}
@@ -15,12 +15,12 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Ro
 .sidebar .logo{padding:20px;font-size:16px;font-weight:700;color:#fff;border-bottom:1px solid #334155;letter-spacing:0.5px}
 .sidebar .logo span{color:#f59e0b}
 .nav-item{padding:12px 20px;cursor:pointer;transition:.2s;font-size:13px;display:flex;align-items:center;gap:10px;border-left:3px solid transparent;user-select:none}
-.nav-badge{margin-left:auto;background:#f59e0b;color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 6px;min-width:18px;text-align:center}
+.nav-badge{margin-left:auto;background:#92400e;color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 6px;min-width:18px;text-align:center}
 .nav-badge.hidden{display:none}
 .nav-item:hover{background:#334155;color:#fff}
 .nav-item.active{background:#334155;color:#fff;border-left-color:#f59e0b}
 .nav-icon{font-size:16px;width:20px;text-align:center}
-.sidebar-footer{margin-top:auto;padding:16px 20px;font-size:11px;color:#64748b;border-top:1px solid #334155}
+.sidebar-footer{margin-top:auto;padding:16px 20px;font-size:11px;color:#cbd5e1;border-top:1px solid #334155}
 .tool-banner{margin:0 0 16px;padding:10px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;color:#1e3a8a;font-size:13px;line-height:1.55}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .topbar{height:56px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}
@@ -52,7 +52,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Ro
 .stat-card{background:#fff;border-radius:10px;padding:20px;border:1px solid #e5e7eb}
 .stat-value{font-size:28px;font-weight:700;color:#1e293b}
 .stat-label{font-size:12px;color:#6b7280;margin-top:4px}
-.stat-trend{font-size:11px;color:#059669;margin-top:4px}
+.stat-trend{font-size:11px;color:#047857;margin-top:4px}
 .template-card{background:#fff;border-radius:10px;padding:16px;border:1px solid #e5e7eb;cursor:pointer;transition:.2s;position:relative}
 .template-card:hover{border-color:#2563eb;box-shadow:0 4px 12px rgba(0,0,0,.08)}
 .template-card .badge{position:absolute;top:12px;right:12px;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
@@ -252,6 +252,53 @@ body.dark-theme .compare-lens{background:#0f172a;border-bottom-color:#334155}
 body.dark-theme .compare-hint{color:#94a3b8}
 .compare-cat td{background:#f1f5f9;color:#334155;font-size:12px;font-weight:700;letter-spacing:.06em;padding:8px 12px}
 body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
+/* UI polish: readable labels, visible keyboard focus, calm motion */
+.stat-label,.form-label{font-size:13px}
+.section-title{font-size:14px}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #2563eb;outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Visual system: calm, task-first */
+:root{--ink:#111827;--muted:#64748b;--line:#e5e7eb;--canvas:#f6f7f9;--brand:#1d4ed8}
+html,body{background:var(--canvas);color:var(--ink)}
+.sidebar{background:#0b1220}
+.sidebar .logo{border-bottom-color:#1e293b}
+.nav-item{padding:10px 16px;margin:2px 10px;border-left:0;border-radius:8px;color:#cbd5e1}
+.nav-item:hover{background:#16233a;color:#fff}
+.nav-item.active{background:#1d2b45;color:#fff;box-shadow:inset 3px 0 0 #60a5fa}
+.nav-icon{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:0}
+.nav-icon svg{width:18px;height:18px}
+.topbar{height:60px;padding:0 28px;border-bottom-color:var(--line)}
+.content{padding:28px}
+.card,.stat-card,.panel{border-radius:12px;border-color:var(--line);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.btn{border-radius:8px}
+.btn-primary{background:var(--brand)}
+.btn-ghost{color:var(--muted)}
+.dash-hero{padding:26px 28px;display:flex;justify-content:space-between;align-items:center;gap:24px;background:#fff}
+.dash-hero .eyebrow{font-size:12px;letter-spacing:.12em;color:var(--brand);font-weight:600;margin-bottom:8px}
+.dash-hero h1{font-size:22px;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+.dash-hero p{font-size:13px;color:var(--muted);margin-top:8px;max-width:560px;line-height:1.6}
+.dash-actions{display:flex;gap:10px;flex-shrink:0}
+.dash-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0}
+.metric{background:#fff;padding:18px 20px;display:flex;align-items:baseline;gap:10px}
+.metric span{font-size:24px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.metric small{font-size:13px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);margin-bottom:16px}
+.panel-head{padding:18px 20px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel-head h2{font-size:15px;font-weight:650}
+.panel-head p{font-size:12px;color:var(--muted);margin-top:4px}
+.recent-list{padding:4px 8px 8px}
+.recent-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 12px;border:none;border-bottom:1px solid #f1f5f9;background:transparent;cursor:pointer;text-align:left;font-family:inherit;color:inherit}
+.recent-item:last-child{border-bottom:none}
+.recent-item:hover{background:#f8fafc}
+.recent-title{font-size:14px;font-weight:600}
+.recent-meta{font-size:12px;color:var(--muted);margin-top:4px}
+.recent-count{font-size:12px;color:var(--muted);white-space:nowrap}
+.dash-note{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}
+.note-label{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;padding-top:1px}
+.dash-note p{font-size:12px;color:var(--muted);line-height:1.6}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(max-width:900px){.dash-hero{align-items:flex-start;flex-direction:column}.dash-actions{width:100%}.dash-actions .btn{flex:1;justify-content:center}.dash-metrics{grid-template-columns:repeat(2,1fr)}.content{padding:18px}}
+@media(max-width:560px){.topbar{padding:0 14px}.topbar-actions .btn-secondary{display:none}.dash-hero{padding:20px}.metric{padding:14px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -267,16 +314,18 @@ body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
 
 <div class="app-shell" data-page-node-id="6X8cICExpQZFGQF9Q7Hq1O">
   <div class="sidebar" data-page-node-id="NA1boNhFPPRezLpDgbrsRi">
-    <div class="logo" data-page-node-id="vP0wMC0jMKxkVWkeL0qJDj">Comp<span data-page-node-id="NUrQTAURBl3zVrT9SK2Mn2">Bench</span></div>
+    <div class="logo" data-page-node-id="vP0wMC0jMKxkVWkeL0qJDj">IMOU<span data-page-node-id="NUrQTAURBl3zVrT9SK2Mn2">-Compass</span></div>
     <div class="nav-item active" onclick="switchPage('dashboard')" data-page="dashboard" data-page-node-id="rXgFBbATnKTG3U8jOHTE18"><span class="nav-icon" data-page-node-id="AEITOFcj0bcMrjnH4bNR4V">&#128202;</span> 仪表盘</div>
     <div class="nav-item" onclick="switchPage('templates')" data-page="templates" data-page-node-id="ATV50UYIDjFvpxPh3sM3hO"><span class="nav-icon" data-page-node-id="qE3OM0OlTx3XY6j9UGkMdc">&#128203;</span> 参数模板</div>
     <div class="nav-item" onclick="switchPage('products')" data-page="products" data-page-node-id="TnpidkKd2qh1OCnDyEQSND"><span class="nav-icon" data-page-node-id="5k6hRHBZn2EjjTchlyx9Qv">&#128230;</span> 产品库</div>
+    <div class="nav-item" onclick="switchPage('projects')" data-page="projects"><span class="nav-icon">&#128193;</span> 项目</div>
     <div class="nav-item" onclick="switchPage('align')" data-page="align" data-page-node-id="FmzOKa9AFYTZmADFAD36ea"><span class="nav-icon" data-page-node-id="Q1wG6WVgLFGOMxEbIcEBGf">&#128260;</span> 参数对齐 <span id="align-badge" class="nav-badge hidden" data-page-node-id="Ts5JAt5QWqnAaU5EsTVakp">0</span></div>
     <div class="nav-item" onclick="switchPage('discovery')" data-page="discovery" data-page-node-id="265EXu0TF1xqCJNLDZy1qN"><span class="nav-icon" data-page-node-id="YrQld2pFznwauaDgvkUsCn">&#128161;</span> 竞品发现</div>
     <div class="nav-item" onclick="switchPage('compare')" data-page="compare" data-page-node-id="ILmP10sM6BLHE2DjIuHg6a"><span class="nav-icon" data-page-node-id="jXZGZw7yrMWkdRt1VWMimj">&#128269;</span> 参数对比</div>
+    <div class="nav-item" onclick="switchPage('marketing')" data-page="marketing"><span class="nav-icon">&#128220;</span> 卖点分析</div>
     <div class="nav-item" onclick="switchPage('sandbox')" data-page="sandbox" data-page-node-id="kfeQvBBtv4nt2qEkhxCP6T"><span class="nav-icon" data-page-node-id="RlqcScfg6FTTsQIjToFTy0">&#127963;</span> 产品沙盘</div>
     <div class="nav-item" onclick="switchPage('export')" data-page="export" data-page-node-id="WSd8sGLUvFe7gSwd0kYtg6"><span class="nav-icon" data-page-node-id="42vdeBaZeG0OXz9psqCGe1">&#128229;</span> 导出中心</div>
-    <div class="sidebar-footer" data-page-node-id="3xv9ldCMEcFMXpxD4AgxGR">CompBench<br data-page-node-id="M1OVYkhZw3ia10Fn48E54y">打开即可用的对比小工具</div>
+    <div class="sidebar-footer" data-page-node-id="3xv9ldCMEcFMXpxD4AgxGR">IMOU-Compass<br data-page-node-id="M1OVYkhZw3ia10Fn48E54y">打开即可用的对比小工具</div>
   </div>
 
   <div class="main" data-page-node-id="tHjRoGCpOxAqqCXWx31AJY">
@@ -292,34 +341,59 @@ body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
     <div class="content" data-page-node-id="gSRyzAnta18em905aBr38q">
 
       <!-- PAGE: DASHBOARD -->
-      <div id="page-dashboard" class="page" data-page-node-id="SbcpmgVHK4oDw2RUhB3Olc">
-        <div class="grid-4" data-page-node-id="9XPYOAmnCdYRXUh0n0Fwcl">
-          <div class="stat-card" data-page-node-id="KWuB6VdHKMXx4Y66bCJm3O"><div class="stat-value" id="stat-templates" data-page-node-id="94TCzw1nF7ZBPjnznRMQ2p">12</div><div class="stat-label" data-page-node-id="0edzlpFRzxrLwXNIpPds5E">参数模板</div><div class="stat-trend" id="stat-templates-hint" data-page-node-id="1ibXxkbRsjIPcPru9pDRO1">对比时选用的视角</div></div>
-          <div class="stat-card" data-page-node-id="r3UsIMIxL356SxNWvDAVld"><div class="stat-value" id="stat-products" data-page-node-id="6RBbhFLdd7uH0IYKsAQ16L">86</div><div class="stat-label" data-page-node-id="it8GcZNpUMJzRsSYYNOaNQ">已录入产品</div><div class="stat-trend" id="stat-products-hint" data-page-node-id="SGx9PL0KeBlPafwodr8luU">含待补全</div></div>
-          <div class="stat-card" data-page-node-id="lCBfVAbk8Hvg8qP03wjIAJ"><div class="stat-value" id="stat-brands" data-page-node-id="eNw5ln6jQxI8RC3VgIZWgo">24</div><div class="stat-label" data-page-node-id="c7vsgo1HVt1pVRjxo65PY0">竞品品牌</div><div class="stat-trend" id="stat-brands-hint" data-page-node-id="KLN5nAUI06z5d3q7gy9lQ0">来自产品库</div></div>
-          <div class="stat-card" data-page-node-id="PdrUBDBtsu4K5fQJr4UFmc"><div class="stat-value" id="stat-reports" data-page-node-id="MKgp0bseq4F72uERQCxSVx">156</div><div class="stat-label" data-page-node-id="IlZohiWRXGgqTNHN3ApdTm">对比项目</div><div class="stat-trend" id="stat-reports-hint" data-page-node-id="WQWXXvMtvdiRoBDej23zQx">含导出记录</div></div>
-        </div>
-        <div class="tool-banner" id="toolShareBanner" data-page-node-id="DOq0uAk9FNlE3YmrEUfpSI">产品库已集中存放在后端数据库，团队成员共享同一份数据；新增或编辑产品会自动同步，也可点「同步产品库」手动刷新。对比项目和导出记录仍保存在各自浏览器中。</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px" data-page-node-id="qIG3HzW3atcGm7ZUbY7Rvg">
-          <div class="section-title" style="margin:0" data-page-node-id="oJnWAa5IxNsrxBcvkCXi3m">最近项目</div>
-          <div style="display:flex;gap:8px" data-page-node-id="3Rb5pA28psYP19d004VJHU">
-            <button class="btn btn-ghost btn-sm" onclick="selectAllProjects(true)" data-page-node-id="tz49WDGo3qFLPaW6y2injB">全选</button>
-            <button class="btn btn-ghost btn-sm" onclick="selectAllProjects(false)" data-page-node-id="Au94OCH5p1OPEES7klgyGr">全不选</button>
-            <button class="btn btn-danger btn-sm" onclick="batchDeleteProjects()" data-page-node-id="7WpqT15RrDgLyaasDlOfEB">批量删除</button>
+      <div id="page-dashboard" class="page">
+        <section class="dash-hero panel">
+          <div>
+            <div class="eyebrow">工作区</div>
+            <h1>从项目继续</h1>
+            <p>项目里保存了产品、模板和对比视角。打开一个项目继续分析，或新建项目开始。</p>
+          </div>
+          <div class="dash-actions">
+            <button class="btn btn-primary" onclick="switchPage('projects')">打开项目</button>
+            <button class="btn btn-secondary" onclick="switchPage('compare')">继续对比</button>
+          </div>
+        </section>
+
+        <section class="dash-metrics">
+          <div class="metric"><span id="stat-products">0</span><small>产品</small></div>
+          <div class="metric"><span id="stat-reports">0</span><small>项目</small></div>
+          <div class="metric"><span id="stat-templates">0</span><small>模板</small></div>
+          <div class="metric"><span id="stat-brands">0</span><small>品牌</small></div>
+          <span id="stat-products-hint" class="sr-only"></span>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div><h2>最近项目</h2><p>继续处理最近更新的对比项目。</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="switchPage('projects')">查看全部</button>
+          </div>
+          <div id="dashRecentProjects" class="recent-list"></div>
+        </section>
+
+        <section class="dash-note">
+          <span class="note-label">数据状态</span>
+          <p id="toolShareBanner">产品库已集中存放在后端数据库，新增或编辑产品会自动同步；对比项目和导出记录仍保存在本机浏览器。</p>
+        </section>
+      </div>
+
+      <!-- PAGE: PROJECTS -->
+      <div id="page-projects" class="page hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div>
+            <div class="section-title" style="margin:0">项目列表</div>
+            <p style="font-size:12px;color:#6b7280;margin:6px 0 0">Excel 各 sheet 转成的长期项目与后续新建项目都在这里管理。</p>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="selectAllProjects(true)">全选</button>
+            <button class="btn btn-ghost btn-sm" onclick="selectAllProjects(false)">全不选</button>
+            <button class="btn btn-danger btn-sm" onclick="batchDeleteProjects()">批量删除</button>
+            <button class="btn btn-primary btn-sm" onclick="showModal('newProject')">+ 新建项目</button>
           </div>
         </div>
-        <div class="card" data-page-node-id="QTU6FcJs87ncXByW46NEJF"><div class="card-body" style="padding:0" data-page-node-id="tubG84s50rFGunx8q3mXGp"><div class="table-wrap" data-page-node-id="RfnJMPqVB8OCK9ZYhiOBLQ"><table class="data-table" data-page-node-id="6oDjh0tO3IKWI8ZOGImb53">
-          <thead data-page-node-id="NvuSlXOTgomne9pV2RNtkC"><tr data-page-node-id="5ntXGOFfPh1sDBegrDsS7d"><th style="width:40px" data-page-node-id="2HlVgKgdRH6CI0ovacPJxI"><input type="checkbox" id="projectSelectAll" name="projectSelectAll" aria-label="全选项目" onclick="selectAllProjects(this.checked)" data-page-node-id="eKiOKkZ9VcnTFOqEIOutaK"></th><th data-page-node-id="g8elE3KSEhmT9cFxKfzUHl">项目名称</th><th data-page-node-id="unTIQ7lcP1qazYvRSaiWB3">品类</th><th data-page-node-id="EvSsBhkR9tQs8EW4XADihs">自有品牌</th><th data-page-node-id="UBCWoOCe9OFpidEUleJnDp">竞品数</th><th data-page-node-id="UlSy5s9EXonl8nziSRkPFQ">最后更新</th><th data-page-node-id="D7bdLQpBAErUXnMPLjGhLC">操作</th></tr></thead>
-          <tbody id="project-list" data-page-node-id="VG148PUKlqUFuzvNzNmPQH"></tbody>
+        <div class="card"><div class="card-body" style="padding:0"><div class="table-wrap"><table class="data-table">
+          <thead><tr><th style="width:40px"><input type="checkbox" id="projectSelectAll" name="projectSelectAll" aria-label="全选项目" onclick="selectAllProjects(this.checked)"></th><th>项目名称</th><th>品类</th><th>自有品牌</th><th>竞品数</th><th>最后更新</th><th>操作</th></tr></thead>
+          <tbody id="project-list"></tbody>
         </table></div></div></div>
-        <div class="section-title" data-page-node-id="pj5BvneUsl1m2G1ygKUejl">快捷入口</div>
-        <div class="grid-4" data-page-node-id="TijTXQ3m6IG42p6yBBHHQy">
-          <div class="card" style="cursor:pointer" onclick="switchPage('templates')" data-page-node-id="afgSoOKHUFhaMBsUxGXcgD"><div class="card-body" style="text-align:center" data-page-node-id="shN7qmhaETmbx1rWXnzflj"><div style="font-size:32px;margin-bottom:8px" data-page-node-id="A9bjPgMKpYF16gMbEy2a6n">&#128203;</div><div style="font-weight:600;font-size:14px" data-page-node-id="FMvHwPG5oGSnkzxYgj9ffp">创建参数模板</div><div style="font-size:12px;color:#6b7280;margin-top:4px" data-page-node-id="H68hH779fcRUqGvS6Sux4n">定义对比维度</div></div></div>
-          <div class="card" style="cursor:pointer" onclick="switchPage('products')" data-page-node-id="M5e1ZhmEwAaILhh6FvzIdp"><div class="card-body" style="text-align:center" data-page-node-id="gQ9UwweQ3akJkys7m9qVfT"><div style="font-size:32px;margin-bottom:8px" data-page-node-id="jCRhIdpKTbWZ9ftC4Mwq3r">&#128230;</div><div style="font-weight:600;font-size:14px" data-page-node-id="Ape3RTdEWIIBA0OAlqClck">批量导入产品</div><div style="font-size:12px;color:#6b7280;margin-top:4px" data-page-node-id="QDPTw56BjYszi76gIxRjAS">Excel / PDF / PPT / URL</div></div></div>
-          <div class="card" style="cursor:pointer" onclick="switchPage('align')" data-page-node-id="vie8EA4pQFI9l1EbFJ5lUA"><div class="card-body" style="text-align:center" data-page-node-id="fk9k5qzCtRkgCmWiRjwE1g"><div style="font-size:32px;margin-bottom:8px" data-page-node-id="mEEfd1LDcH2GS26C7pv8KY">&#128260;</div><div style="font-weight:600;font-size:14px" data-page-node-id="c85UitdP4IP0cPoQgCFMo2">参数对齐审核</div><div style="font-size:12px;color:#6b7280;margin-top:4px" data-page-node-id="IgpxGyDeDjs9nWDD1c9Ink">官网原名 → 本体</div></div></div>
-          <div class="card" style="cursor:pointer" onclick="switchPage('compare')" data-page-node-id="Vs9o71XPopPxiPUn0AqPRb"><div class="card-body" style="text-align:center" data-page-node-id="3IDDHa8l6Un9Kcki6wxZ5m"><div style="font-size:32px;margin-bottom:8px" data-page-node-id="cjD67DeXAEglq8gvllcw9k">&#128269;</div><div style="font-weight:600;font-size:14px" data-page-node-id="vb23Tg8Ttem4SnOmUDGDoT">生成对比表</div><div style="font-size:12px;color:#6b7280;margin-top:4px" data-page-node-id="JbQ3QKozV3TbuicKNA4du9">多维度横向对比</div></div></div>
-          <div class="card" style="cursor:pointer" onclick="switchPage('sandbox')" data-page-node-id="jHe2OGJqGCBdLlWj40mnDX"><div class="card-body" style="text-align:center" data-page-node-id="1A1hZS1tmxSIYmSBJ4qOXu"><div style="font-size:32px;margin-bottom:8px" data-page-node-id="e1UBlNhWdMpWkP2StLXlSf">&#127963;</div><div style="font-weight:600;font-size:14px" data-page-node-id="4Vf3wVmnfLHg6Ib15wS4pu">生成产品沙盘</div><div style="font-size:12px;color:#6b7280;margin-top:4px" data-page-node-id="5Zm1QOnlKK5n909hqFfvXB">可视化矩阵展示</div></div></div>
-        </div>
       </div>
 
       <!-- PAGE: TEMPLATES -->
@@ -346,62 +420,6 @@ body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
           <div class="tab active" onclick="switchProdTab(this,'all')" data-page-node-id="pMO9ujKrr5ZnKUrcdaEB7s">全部产品</div>
           <div class="tab" onclick="switchProdTab(this,'own')" data-page-node-id="8MCL8oxJLoi5kwM2BUTgsP">自有品牌</div>
           <div class="tab" onclick="switchProdTab(this,'competitor')" data-page-node-id="nFNftss4TXw1gEZzTxAF93">竞品品牌</div>
-        </div>
-        <div class="card" data-page-node-id="tONVFzJsUMGO072XgSS224">
-          <div class="card-header" data-page-node-id="xlnLu9TPpCa7csRDL6R9QU"><div class="card-title" data-page-node-id="Ipa9QKfMfNTymoMUXeDJiJ">批量导入产品</div><button class="btn btn-secondary btn-sm" onclick="downloadExcelTemplate()" data-page-node-id="lOhiqTNO1Bvei04TZHxBMb">&#128229; 下载 Excel 模板</button></div>
-          <div class="card-body" data-page-node-id="kdhpaT7QtF6z5u5Q6UTnbD">
-            <div class="upload-zone" id="uploadZone" onclick="uploadDatasheet(event)" data-page-node-id="rYe9FyjrXfhomHEkpScYZq">
-              <div class="icon" data-page-node-id="JiNz1TjzVoZqYRGrAe7byk">&#128193;</div>
-              <p data-page-node-id="kQDC9OS6vhfCMpEI1ygAcs"><strong data-page-node-id="BOATANbZ22dM7ZNXRTzqmR">点击上传 datasheet / 参数表</strong></p>
-              <p class="hint" data-page-node-id="RetlCv5FjIhOsLzsaTNif1">支持 .xlsx / .csv / .pdf / .pptx（旧版 .ppt 尽量抽文字）</p>
-              <p class="hint" data-page-node-id="NiBmWsLIiyULcI1nJxb3DB">系统会自动保存到产品数据库，下次可直接调用</p>
-            </div>
-            <div style="margin-top:16px" data-page-node-id="jZPudJ7tOhPxwZpUVEI5Jh">
-              <label class="form-label" for="urlInput" data-page-node-id="gARUHLc4VQafGWyBM5oxUC">或输入竞品官网地址自动抓取</label>
-              <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px" data-page-node-id="eIFD5qzVfQ9za33NBQSqev">
-                <span id="localFetchBadge" class="badge badge-gray" data-page-node-id="IJLh1zEYgSBT2eS202qHJH">本机抓取：检测中</span>
-                <button class="btn btn-ghost btn-sm" type="button" onclick="probeLocalFetch()" data-page-node-id="zvVLGdiXyZFDYJd17oiOdK">重新检测</button>
-              </div>
-              <div class="url-input-row" data-page-node-id="1FwZ7HYyZRXsTz67HdY8TD">
-                <input type="text" placeholder="https://www.dahuasecurity.com/products/..." id="urlInput" name="urlInput" data-page-node-id="LObyI7HfQR5xWCdzbObJra">
-                <button class="btn btn-secondary btn-sm" onclick="simulateScrape()" data-page-node-id="7KkhLN0aBnOZXRSj3LpA8w">&#128269; 抓取</button>
-              </div>
-              <div class="url-input-row" data-page-node-id="SorwUc003LElZPBefJHrcF">
-                <input type="text" placeholder="输入型号（如：TP-Link Tapo C210）" id="modelInput" name="modelInput" data-page-node-id="zmijCrC9zGY4vHATzCkajM">
-                <button class="btn btn-secondary btn-sm" onclick="simulateSearch()" data-page-node-id="LTBFINIkkTrZydRVlAM0Vx">&#128269; 搜索</button>
-              </div>
-              <p class="form-hint" id="urlFetchHint" data-page-node-id="Y6v3FzqNTaj1Q2nJcJ9fQT">网页版可直接使用产品库。官网自动抓取仅本机可用，未启动时请用下方粘贴入库。</p>
-            </div>
-            <div style="margin-top:20px;padding-top:16px;border-top:1px solid #f3f4f6" data-page-node-id="x5muO6aIOP6SclcNlrmjB2">
-              <div class="form-label" style="margin-bottom:8px" data-page-node-id="RdOGM3mjE7LstMzG9EUeWI">粘贴入库（推荐，不依赖官网抓取）</div>
-              <div class="tabs paste-tabs" style="margin-bottom:10px" data-page-node-id="NYVLUgaivuP61HPXHP2bFw">
-                <div class="tab active" onclick="switchPasteTab(this,'spec')" data-page-node-id="FCbPF7U8DfGLoa9wkuJSwW">粘贴规格</div>
-                <div class="tab" onclick="switchPasteTab(this,'html')" data-page-node-id="0Ymx4xUsAQNzCx6fjTm3oE">粘贴网页 / HTML</div>
-              </div>
-              <div id="paste-panel-spec" data-page-node-id="ZxGnt7mEpxvC1XbfgGpkT5">
-                <label class="form-label" for="pasteSpecInput" data-page-node-id="dDfQvQ6kHkSfeCczrvVNSm">规格文本</label>
-                <textarea class="discovery-textarea" id="pasteSpecInput" name="pasteSpecInput" placeholder="从官网复制参数，一行一项，例如：&#10;品牌：小米&#10;型号：智能摄像机2 云台版&#10;像素：400万&#10;Wi-Fi：2.4G/5G&#10;夜视：微光全彩&#10;价格：¥249"></textarea>
-                <p class="form-hint" data-page-node-id="7yVk30OnR1ZMziGzQDuqOD">支持 键：值、键=值、键[Tab]值，以及 Markdown 表格。</p>
-              </div>
-              <div id="paste-panel-html" class="hidden" data-page-node-id="6FvThtorSWw6xuy4ZUVtZd">
-                <label class="form-label" for="pasteHtmlInput" data-page-node-id="tj4zZcyBjLiGnacYNigORK">网页源代码</label>
-                <textarea class="discovery-textarea" id="pasteHtmlInput" name="pasteHtmlInput" placeholder="打开竞品官网 → 右键「查看网页源代码」全选复制，或另存为 .html 后点下方上传。&#10;只复制页面上看到的字，规格往往不完整。"></textarea>
-                <div style="margin-top:8px" data-page-node-id="38Z0ZDyizPV9YraeDmFSko">
-                  <button class="btn btn-secondary btn-sm" type="button" onclick="uploadLocalHtmlFile()" data-page-node-id="ecp4cwwQZ8RpD6eZ4Bu800">上传本地 .html</button>
-                </div>
-                <p class="form-hint" data-page-node-id="OlMM2i4wW9C7EVrxTiP2td">在你自己的浏览器里打开官网再复制源码，没有跨域限制，规格表/JSON-LD 都能解析。</p>
-              </div>
-              <div class="grid-3" style="margin-top:12px" data-page-node-id="cZIsRaSWudGLYFg26sAkxj">
-                <div class="form-group" style="margin-bottom:0" data-page-node-id="JKiQ1evfjaSqIXGawOZcDE"><label class="form-label" for="pasteBrand" data-page-node-id="JGUFZTMrpSQMk0RTXFCcrg">品牌（可空）</label><input class="form-input" id="pasteBrand" name="pasteBrand" placeholder="能识别则自动填" data-page-node-id="CZN3qoDlKUwkrhAIS4eDdC"></div>
-                <div class="form-group" style="margin-bottom:0" data-page-node-id="ntRnbDSvIligrwMAZITzsP"><label class="form-label" for="pasteModel" data-page-node-id="1SD3jCHI6kQm0Mul6IH9xk">型号（可空）</label><input class="form-input" id="pasteModel" name="pasteModel" placeholder="能识别则自动填" data-page-node-id="n4Ro3WcPwXGS3Lklu60Xuc"></div>
-                <div class="form-group" style="margin-bottom:0" data-page-node-id="AHqJx2c8aF9DdEiGHY8Vmh"><label class="form-label" for="pasteSourceUrl" data-page-node-id="UaX7i2t0Fzo7h6HfmOZQ7G">来源 URL（可空）</label><input class="form-input" id="pasteSourceUrl" name="pasteSourceUrl" placeholder="https://..." data-page-node-id="BKtIUzc8lswLxv29F9hzw3"></div>
-              </div>
-              <div style="margin-top:12px;display:flex;gap:8px;align-items:center" data-page-node-id="mpFuNmUHGOJErWJFP7jLsj">
-                <button class="btn btn-primary" type="button" onclick="ingestPastedContent()" data-page-node-id="LZhtBpzefjmj5U4qweL6mG">解析并入库</button>
-                <span class="form-hint" style="margin:0" data-page-node-id="fg09HNIFnEswF21uYMn6l3">有效参数少于 3 项会标待补全；同品牌+型号合并到已有产品，并同步给其他同事。</span>
-              </div>
-            </div>
-          </div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px" data-page-node-id="h3KyycBfht6XrBvpgzZmHZ">
           <div class="section-title" style="margin:0" data-page-node-id="uA11ywk5wupEAd79Ae3kLK">已录入产品 <span id="product-count-hint" style="font-size:12px;font-weight:400;color:#6b7280" data-page-node-id="gEzxrCTlZIUPrp6oc5rjqM"></span></div>
@@ -560,6 +578,57 @@ body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
         </div>
       </div>
 
+      <!-- PAGE: MARKETING -->
+      <div id="page-marketing" class="page hidden">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div>
+                <div class="card-title">官网卖点 / 宣传话术分析</div>
+                <p style="font-size:12px;color:#6b7280;margin:6px 0 0">抓取官网详情页与规格，提取卖点话术、归一到本体字段，对比竞品的定位与卖点排序。</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <select class="form-input" id="marketingCategory" style="width:auto" onchange="renderMarketing()"></select>
+                <select class="form-input" id="marketingScope" style="width:auto">
+                  <option value="project">当前项目产品</option>
+                  <option value="compare">当前对比产品</option>
+                  <option value="category">全品类（最多 20 款）</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="runMarketingAnalysis()">&#128640; 抓取并分析</button>
+              </div>
+            </div>
+            <div id="marketingStatus" style="font-size:12px;color:#6b7280;margin-top:10px">选择范围后点击抓取；没有官网链接的产品会跳过，不会编造话术。</div>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-bottom:16px">
+          <div class="card"><div class="card-body" style="text-align:center;padding:20px"><div style="font-size:24px;font-weight:700" id="mkStatProducts">0</div><div style="font-size:12px;color:#6b7280">已分析产品</div></div></div>
+          <div class="card"><div class="card-body" style="text-align:center;padding:20px"><div style="font-size:24px;font-weight:700" id="mkStatPoints">0</div><div style="font-size:12px;color:#6b7280">提取卖点</div></div></div>
+          <div class="card"><div class="card-body" style="text-align:center;padding:20px"><div style="font-size:24px;font-weight:700" id="mkStatFields">0</div><div style="font-size:12px;color:#6b7280">覆盖功能</div></div></div>
+          <div class="card"><div class="card-body" style="text-align:center;padding:20px"><div style="font-size:24px;font-weight:700" id="mkStatSpec">0</div><div style="font-size:12px;color:#6b7280">补齐规格项</div></div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-body">
+            <div class="discovery-title">卖点热度排行</div>
+            <div id="marketingRanking" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+              <div class="discovery-title">按功能看宣传侧重</div>
+              <select class="form-input" id="marketingField" style="width:auto" onchange="renderMarketingFocus()"></select>
+            </div>
+            <div id="marketingFocus" style="margin-top:12px"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body">
+            <div class="discovery-title">各产品卖点排序</div>
+            <div id="marketingCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- PAGE: EXPORT -->
       <div id="page-export" class="page hidden" data-page-node-id="bXp0VobhaCiySSApBY07VY">
         <div class="grid-4" data-page-node-id="xTZgBBDcaXZMeOtWwMuHYl">
@@ -618,6 +687,27 @@ body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
               <div class="form-label" data-page-node-id="djC60HpodWh92Eq14c5fNc">或输入自然语言描述</div>
               <label class="form-label" for="discoveryInput" style="display:block;margin-bottom:6px" data-page-node-id="EyrPlPSwtyKaVuBOVBR0nD">产品描述</label>
               <textarea class="discovery-textarea" id="discoveryInput" name="discoveryInput" placeholder="例如：小米品牌的 WiFi 室内云台相机，支持 2.4G/5G、人形检测、双向语音、夜视功能"></textarea>
+            </div>
+            <div style="border-top:1px solid #f3f4f6;padding-top:14px">
+              <div class="discovery-step">STEP 1B · 快速抓单个</div>
+              <div class="discovery-title">产品昵称 / 官网链接</div>
+              <p style="font-size:12px;color:#6b7280;margin-bottom:8px">内嵌 AI 解析：固定官网站点抓取，自动填入品牌、型号、品类和参数，确认后入库。</p>
+              <input class="form-input" id="quickProductInput" name="quickProductInput" placeholder="如：imou Cue 2C，或粘贴产品页 URL" style="width:100%">
+              <button class="btn btn-orange btn-sm" onclick="quickScrapeProduct()" style="margin-top:8px;width:100%">&#10024; AI 抓取并填入</button>
+              <div id="quickScrapePreview" class="hidden" style="border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-top:10px;background:#f9fafb">
+                <div id="quickScrapeStatus" style="font-size:12px;color:#6b7280"></div>
+                <div id="quickScrapeFields" style="display:none">
+                  <input class="form-input" id="qsBrand" placeholder="品牌" style="width:100%;margin-bottom:6px">
+                  <input class="form-input" id="qsModel" placeholder="型号" style="width:100%;margin-bottom:6px">
+                  <input class="form-input" id="qsCategory" placeholder="品类" style="width:100%;margin-bottom:6px">
+                  <input class="form-input" id="qsUrl" placeholder="官网链接" style="width:100%;margin-bottom:6px">
+                  <div id="qsParamsSummary" style="font-size:12px;color:#6b7280;margin-bottom:8px"></div>
+                  <div style="display:flex;gap:6px">
+                    <button class="btn btn-primary btn-sm" onclick="confirmQuickScrape()">确认入库</button>
+                    <button class="btn btn-ghost btn-sm" onclick="cancelQuickScrape()">取消</button>
+                  </div>
+                </div>
+              </div>
             </div>
             <button class="btn btn-primary" onclick="runDiscovery()" data-page-node-id="aZ3aM3mWOJwBlTMO0smZ1s">&#128269; 智能匹配竞品</button>
             <div id="discoveryKeywords" style="display:none" data-page-node-id="gzJckfWBCAVI9npLfImsrn">
@@ -848,6 +938,21 @@ body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-projectView">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">&#128193; 项目详情</div><button class="modal-close" onclick="hideModal('projectView')">&#215;</button></div>
+    <div class="modal-body">
+      <div id="projectViewMeta"></div>
+      <p class="form-hint" style="margin-top:12px">这里只查看项目，不会改变当前对比表。需要时再选择导入到参数对比或产品沙盘。</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="hideModal('projectView')">关闭</button>
+      <button class="btn btn-secondary" onclick="importProject('sandbox')">导入到产品沙盘</button>
+      <button class="btn btn-primary" onclick="importProject('compare')">导入到参数对比</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-editFields" data-page-node-id="eJ9IR9oT5qn2YT4vdzw93B">
   <div class="modal" data-page-node-id="SFpVG16AkILOA3nxTySzea">
     <div class="modal-header" data-page-node-id="bA7iHklxmOlIhSFI12lK2z"><div class="modal-title" data-page-node-id="sTTUHb4AgaUTIXfYSBm3xj">&#9881; 字段设置</div><button class="modal-close" onclick="hideModal('editFields')" data-page-node-id="RScApuudJehl3I4YJXJqvf">&#215;</button></div>
@@ -875,7 +980,7 @@ body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
         <div class="form-label" style="margin-bottom:8px" data-page-node-id="LpqYARomDOUaEHNuHvASEU">AI 智能分析</div>
         <p class="form-hint" style="margin:0 0 10px" data-page-node-id="i8ZSe9eEQF24qGmRJnAbN5">填写你自己的后端 <code data-page-node-id="nfjpMZPsV9rKBJAA3Wu8uz">/api/analyze</code> 地址（API Key 只存后端，绝不放在网页里）。留空时使用本机内置的降级摘要。</p>
         <div class="form-group" data-page-node-id="nQZoRB2XnhpZNiZra6Bc72"><label class="form-label" for="settingsAiEndpoint" data-page-node-id="3ycCmxn9W1eJMs5rP353bd">AI 服务地址</label><input class="form-input" id="settingsAiEndpoint" name="settingsAiEndpoint" placeholder="http://127.0.0.1:8000/api/analyze（留空=降级摘要）" data-page-node-id="2ZuyDIqpjILloDG4UYSKYJ"></div>
-        <div class="form-group" data-page-node-id="gEpADwtvQPfo2mp37CsHgV"><label class="form-label" for="settingsAiModel" data-page-node-id="2lE2TpfMXKCHuBMkLg0PPs">模型</label><select class="form-select" id="settingsAiModel" name="settingsAiModel" data-page-node-id="v7HA8WRnZXJwiD0b2K9aY9"><option value="deepseek-flash" data-page-node-id="IdxutO2mcOgEY6tCKehknN">DeepSeek Flash（推荐·性价比）</option><option value="qwen-flash" data-page-node-id="Mr6UEMGuqxbClRIPXvYELp">通义千问 Flash（最便宜·结构化强）</option><option value="glm-flash" data-page-node-id="tZLrQYvMfzyxSmd3cXs8av">智谱 GLM Flash（均衡）</option><option value="custom" data-page-node-id="9A5xvL8cPKaxQEm91nEI56">自定义（后端指定）</option></select></div>
+        <div class="form-group" data-page-node-id="gEpADwtvQPfo2mp37CsHgV"><label class="form-label" for="settingsAiModel" data-page-node-id="2lE2TpfMXKCHuBMkLg0PPs">模型</label><select class="form-select" id="settingsAiModel" name="settingsAiModel" data-page-node-id="v7HA8WRnZXJwiD0b2K9aY9"><option value="deepseek-flash" data-page-node-id="IdxutO2mcOgEY6tCKehknN">DeepSeek Flash（默认·按需自动升级 Pro）</option><option value="deepseek-v4-pro">DeepSeek V4 Pro（强制深度分析）</option><option value="qwen-flash" data-page-node-id="Mr6UEMGuqxbClRIPXvYELp">通义千问 Flash（最便宜·结构化强）</option><option value="glm-flash" data-page-node-id="tZLrQYvMfzyxSmd3cXs8av">智谱 GLM Flash（均衡）</option><option value="custom" data-page-node-id="9A5xvL8cPKaxQEm91nEI56">自定义（后端指定）</option></select></div>
       </div>
       <div style="border-top:1px solid #e5e7eb;margin-top:16px;padding-top:16px" data-page-node-id="rrH3ZMQS8oCM5KPHVOKN2r">
         <div class="form-label" style="margin-bottom:8px" data-page-node-id="CnQjO7CX2CLZrtWFWIZgHa">产品库同步</div>
@@ -1067,24 +1172,41 @@ function startFreeMode() {
 async function finishBoot() {
   if (_bootFinished) return;
   _bootFinished = true;
+  booting = false;
   try {
     if (apiOnline) {
       const d = await api('/api/products');
       if (d && Array.isArray(d.products) && d.products.length) {
-        // 后端有数据：以下载的为准
+        // 后端在线时以数据库为准；data/products.json 里的重复 SKU 不再回灌。
         products = d.products.map(p => { normalizeProductParams(p); markProductCompleteness(p); return p; });
       } else if (d && Array.isArray(d.products)) {
-        // 后端为空：把本地合并结果作为初始数据推上去
-        booting = false;
         await apiSyncProducts();
-        renderProducts(); renderCompareTable(); renderDashboard();
-        updateSharedSyncBadge('已连接 · ' + products.length + ' 台');
-        return;
       }
+
+      const pd = await api('/api/projects');
+      if (pd && Array.isArray(pd.projects) && pd.projects.length) {
+        projects = pd.projects;
+      } else if (pd && Array.isArray(pd.projects)) {
+        await api('/api/projects', { method: 'PUT', body: { projects: serializeProjectsForStore() } });
+      }
+
+      const td = await api('/api/templates');
+      if (td && Array.isArray(td.templates) && td.templates.length) {
+        templates = td.templates;
+      } else if (td && Array.isArray(td.templates)) {
+        await api('/api/templates', { method: 'PUT', body: { templates: templates } });
+      }
+
+      const sd = await api('/api/settings');
+      if (sd && sd.settings && Object.keys(sd.settings).length) {
+        appSettings = Object.assign({}, appSettings, sd.settings);
+      } else if (sd && sd.settings) {
+        await api('/api/settings', { method: 'PUT', body: { settings: appSettings } });
+      }
+      applyTheme();
     }
   } catch (e) {}
-  booting = false;
-  renderProducts(); renderCompareTable(); renderDashboard();
+  renderProducts(); renderCompareTable(); renderDashboard(); renderTemplateList();
   updateSharedSyncBadge(apiOnline ? ('已连接 · ' + products.length + ' 台') : '后端未连接');
 }
 
@@ -1094,6 +1216,14 @@ function scheduleApiSync() {
   if (booting || !apiOnline || !isAdminUser()) return;
   clearTimeout(_syncTimer);
   _syncTimer = setTimeout(() => { apiSyncProducts(); }, 800);
+}
+const _backendSyncTimers = {};
+function scheduleBackendSync(key, path, value) {
+  if (booting || !apiOnline || !isAdminUser()) return;
+  clearTimeout(_backendSyncTimers[key]);
+  _backendSyncTimers[key] = setTimeout(() => {
+    api(path, { method: 'PUT', body: { [key]: value } }).catch(() => {});
+  }, 800);
 }
 async function apiSyncProducts() {
   if (!apiOnline || !isAdminUser() || _syncing) return;
@@ -1113,7 +1243,7 @@ function buildLoginOverlay() {
   div.id = 'loginOverlay';
   div.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px';
   div.innerHTML = '<div style="background:#fff;border-radius:14px;width:420px;max-width:100%;padding:28px;box-shadow:0 24px 70px rgba(0,0,0,.3)">' +
-    '<div style="font-size:22px;font-weight:700;color:#0f172a">Comp<span style="color:#d97706">Bench</span></div>' +
+    '<div style="font-size:22px;font-weight:700;color:#0f172a">IMOU<span style="color:#d97706">-Compass</span></div>' +
     '<div style="font-size:13px;color:#6b7280;margin:6px 0 20px">登录后可共享产品库并使用 AI 分析</div>' +
     '<div id="loginBackendWarn" style="display:none;background:#fef2f2;color:#991b1b;font-size:12px;padding:8px 10px;border-radius:6px;margin-bottom:12px"></div>' +
     '<div class="form-group"><label class="form-label">邮箱</label><input class="form-input" id="loginEmail" type="email" placeholder="you@company.com" value="' + escapeHtmlAttr(last) + '"></div>' +
@@ -1162,14 +1292,14 @@ function updateAuthUI() {
     // 登录模式：显示用户身份 + 角色 + 退出
     if (authUser) {
       const role = isAdminUser() ? '管理员' : '成员';
-      badge.innerHTML = escapeHtml(authUser.displayName || authUser.email) + ' <span style="color:' + (isAdminUser() ? '#b45309' : '#6b7280') + '">· ' + role + '</span> ' +
+      badge.innerHTML = escapeHtml(authUser.displayName || authUser.email) + ' <span style="color:' + (isAdminUser() ? '#92400e' : '#4b5563') + '">· ' + role + '</span> ' +
         '<button onclick="doLogout()" style="border:none;background:none;color:#2563eb;cursor:pointer;font:inherit;padding:0 4px">退出</button>';
     } else {
       badge.textContent = '未登录';
     }
   } else {
     // 免登录模式：显示当前状态，不给退出按钮
-    badge.innerHTML = '<span style="color:#059669">● 直接用</span> <span style="color:#6b7280">· 本机管理员</span>';
+    badge.innerHTML = '<span style="color:#047857">● 直接用</span> <span style="color:#4b5563">· 本机管理员</span>';
   }
   // 权限控制：成员隐藏增删改入口
   document.querySelectorAll('[data-admin-only]').forEach(el => { el.style.display = isAdminUser() ? '' : 'none'; });
@@ -1578,7 +1708,7 @@ function valueFitsField(field, val) {
   const gates = {
     '功耗': /\d+(\.\d+)?\s*w\b|瓦/i,
     '供电': /vdc|vac|\bdc\b|\bac\b|poe|usb|\d+\s*v\b|电池|battery|hardwired|供电|adapter/i,
-    '像素': /\d{3,}\s*[x×]\s*\d{3,}|\d+(\.\d+)?\s*mp|\d+\s*k\b/i,
+    '像素': /\d{3,}\s*[x×]\s*\d{3,}|\d+(\.\d+)?\s*mp|\d+\s*k\b|\d{3,4}\s*p\b/i,
     '扬声器': /speaker|对讲|双向|talk|duplex|mic|扬声|audio|支持|yes|\d+\s*(w|ω|Ω|ohm|db)/i,
     '麦克风': /mic|麦克|audio|built-in|支持|yes|\d+/i,
     '光圈/焦距': /f\s*\/?\s*\d|\d+(\.\d+)?\s*mm|焦距|光圈|viewing angle/i,
@@ -2080,7 +2210,7 @@ async function putKv(key, value) {
     try {
       localStorage.setItem(fallbackKey(key), JSON.stringify(value));
     } catch (e2) {
-      console.warn('[CompBench] 降级写入失败（本机存储已满）：' + key);
+      console.warn('[IMOU-Compass] 降级写入失败（本机存储已满）：' + key);
       if (!window.__fallbackWarned) {
         window.__fallbackWarned = true;
         try { showToast('本机存储已满，数据可能未保存，请先导出备份'); } catch (e3) {}
@@ -2259,6 +2389,40 @@ function formatParamDisplay(field, raw) {
 
 // ===== State =====
 let currentPage = 'dashboard';
+const NAV_ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+  templates: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  products: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  projects: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  align: '<path d="M4 7h16M4 12h10M4 17h16"/><path d="M17 10l3 2-3 2"/>',
+  discovery: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z"/>',
+  compare: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  marketing: '<path d="M4 19V9M10 19V5M16 19v-7M2 19h20"/>',
+  sandbox: '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>',
+  export: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'
+};
+function renderNavIcons() {
+  document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+    const holder = el.querySelector('.nav-icon');
+    const body = NAV_ICONS[el.dataset.page];
+    if (!holder || !body) return;
+    holder.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+  });
+}
+function renderRecentProjects() {
+  const box = document.getElementById('dashRecentProjects');
+  if (!box) return;
+  const list = projects.slice().sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))).slice(0, 5);
+  if (!list.length) {
+    box.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b;font-size:13px">还没有项目，点击右上角「新建项目」开始。</div>';
+    return;
+  }
+  box.innerHTML = list.map(p => {
+    const count = (p.compareProducts || []).length;
+    const meta = (p.category && p.category !== p.name ? escapeHtml(p.category) + ' · ' : '') + escapeHtml(p.updatedAt || '—');
+    return '<button class="recent-item" onclick="openProject(\'' + p.id + '\')"><span><span class="recent-title">' + escapeHtml(p.name) + '</span><span class="recent-meta">' + meta + '</span></span><span class="recent-count">' + count + ' 款产品</span></button>';
+  }).join('');
+}
 let currentTemplateIdx = 0;
 let productFilter = 'all';
 let productBrandFilter = 'all';
@@ -2440,7 +2604,7 @@ let ontologyExtrasBoot = loadData('ontology_extras', null);
 purgeBloatedLocalStorage();
 if (products.length) persistProducts(products);
 
-const TEMPLATE_REV = 6;
+const TEMPLATE_REV = 7;
 const PRODUCTS_REV = 1;
 function migrateLegacyTemplates() {
   let rev = 0;
@@ -2511,6 +2675,7 @@ if (projects.length) putKv('projects', serializeProjectsForStore()).catch(() => 
 products.forEach(p => { normalizeProductParams(p); markProductCompleteness(p); });
 
 let compareFields, compareProducts, currentProjectId, ownProductId, displayUnit, unitFieldName, compareLensCustom;
+let showEmptyCompareFields = false;
 displayUnit = (savedCompare && savedCompare.displayUnit) || '原文';
 unitFieldName = (savedCompare && savedCompare.unitFieldName) || '像素';
 compareLensCustom = !!(savedCompare && savedCompare.compareLensCustom);
@@ -2552,13 +2717,14 @@ const DATA_PATHS = {
   products: DATA_BASE + 'products.json',
   own: DATA_BASE + 'own_products.json',
   shared: DATA_BASE + 'shared_products.json',
+  projects: DATA_BASE + 'projects.json',
   ontology: DATA_BASE + 'ontology.json'
 };
 let dataLoadIssue = '';
 let _dataHintShown = false;
 function dataLoadHint(name, detail) {
   dataLoadIssue = name + '（' + detail + '）';
-  console.warn('[CompBench] 数据加载失败：' + dataLoadIssue);
+  console.warn('[IMOU-Compass] 数据加载失败：' + dataLoadIssue);
   // file:// 下浏览器禁止 fetch 本地文件，这里给出可操作且常驻的提示，而不是静默空白
   if (location.protocol === 'file:' && !_dataHintShown) {
     _dataHintShown = true;
@@ -2655,9 +2821,9 @@ async function mergeFileCatalog() {
           if (up && up.product && (up.merged || products.length > before)) changed++;
         });
       } else {
-        console.warn('[CompBench] 自有产品未加载：' + DATA_PATHS.own + ' HTTP ' + or.status);
+        console.warn('[IMOU-Compass] 自有产品未加载：' + DATA_PATHS.own + ' HTTP ' + or.status);
       }
-    } catch (e) { console.warn('[CompBench] 自有产品读取异常：' + (e && e.message)); }
+    } catch (e) { console.warn('[IMOU-Compass] 自有产品读取异常：' + (e && e.message)); }
     const r = await fetch(DATA_PATHS.products, { cache: 'no-store' });
     if (!r.ok) dataLoadHint(DATA_PATHS.products, 'HTTP ' + r.status);
     const data = r.ok ? await r.json() : { products: [] };
@@ -2690,9 +2856,9 @@ async function mergeFileCatalog() {
         const shared = await sr.json();
         mergeSharedProductList(shared.products || [], { markShared: true });
       } else {
-        console.warn('[CompBench] 共享库未加载：' + DATA_PATHS.shared + ' HTTP ' + sr.status);
+        console.warn('[IMOU-Compass] 共享库未加载：' + DATA_PATHS.shared + ' HTTP ' + sr.status);
       }
-    } catch (e) { console.warn('[CompBench] 共享库读取异常：' + (e && e.message)); }
+    } catch (e) { console.warn('[IMOU-Compass] 共享库读取异常：' + (e && e.message)); }
     products.forEach(p => { normalizeProductParams(p); markProductCompleteness(p); });
     saveProducts();
     renderProducts();
@@ -2858,7 +3024,10 @@ function queueSharedPush(p) {
   sharedSyncTimer = setTimeout(() => syncSharedCatalog({ silent: true }), 600);
 }
 
-function saveTemplates() { saveData('templates', templates); }
+function saveTemplates() {
+  saveData('templates', templates);
+  scheduleBackendSync('templates', '/api/templates', templates);
+}
 function saveProducts() {
   const serializable = products.map(p => {
     const copy = Object.assign({}, p, { params: Object.assign({}, p.params || {}), raw_params: Object.assign({}, p.raw_params || {}) });
@@ -2879,7 +3048,76 @@ function serializeProjectsForStore() {
     compareProducts: (proj.compareProducts || []).map(slimProjectProduct).filter(Boolean)
   }));
 }
-function saveProjects() { saveData('projects', serializeProjectsForStore()); }
+function saveProjects() {
+  const serializable = serializeProjectsForStore();
+  saveData('projects', serializable);
+  scheduleBackendSync('projects', '/api/projects', serializable);
+}
+// Excel 各 sheet 对应的长期项目：仅在首次启动（或种子版本升级）时注入一次。
+// 已存在的项目绝不覆盖；用户后续新增/删除的项目完全由浏览器存储接管。
+const PROJECTS_SEED_REV = 1;
+async function ensureDefaultProjects() {
+  let done = 0;
+  try { done = parseInt(localStorage.getItem('compbench_projects_seed_rev') || '0', 10) || 0; } catch (e) {}
+  if (done >= PROJECTS_SEED_REV) return 0;
+  let defs = [];
+  try {
+    const r = await fetch(DATA_PATHS.projects, { cache: 'no-store' });
+    if (!r.ok) { dataLoadHint(DATA_PATHS.projects, 'HTTP ' + r.status); return 0; }
+    defs = (await r.json()).projects || [];
+  } catch (e) { dataLoadHint(DATA_PATHS.projects, (e && e.message) || '读取异常'); return 0; }
+  const have = new Set(projects.map(p => p.id));
+  let added = 0;
+  defs.forEach(def => {
+    if (!def || !def.id || have.has(def.id)) return;
+    const cat = String(def.category || def.name || '').trim();
+    const tpl = templates.find(t => String(t.category || '').trim() === cat)
+      || templates.find(t => t.name === def.name)
+      || templates[0];
+    const members = products.filter(p => String(p.category || '').trim() === cat);
+    projects.push({
+      id: def.id,
+      name: def.name || cat,
+      template: tpl ? tpl.name : (def.template || cat),
+      category: cat,
+      desc: def.desc || '',
+      compareFields: tpl ? templateFieldNames(tpl) : [],
+      compareProducts: members.slice(),
+      ownProductId: null,
+      updatedAt: '长期项目'
+    });
+    have.add(def.id);
+    added++;
+  });
+  if (added) saveProjects();
+  try { localStorage.setItem('compbench_projects_seed_rev', String(PROJECTS_SEED_REV)); } catch (e) {}
+  renderDashboard();
+  return added;
+}
+// 项目里只存产品引用；产品库加载完成后，把每个引用还原成完整产品对象，
+// 这样打开项目时参数、原文参数和图片都来自产品库，而不是空的瘦引用。
+function hydrateProjectProducts() {
+  let changed = 0;
+  projects.forEach(proj => {
+    proj.compareProducts = (proj.compareProducts || []).map(cp => {
+      if (!cp) return null;
+      const full = products.find(p => p.id === cp.id)
+        || products.find(p => skuKey(p.brand, p.model) === skuKey(cp.brand, cp.model));
+      if (!full || full === cp) return full || cp;
+      changed++;
+      return full;
+    }).filter(Boolean);
+  });
+  if (changed) {
+    saveProjects();
+    if (currentProjectId) {
+      const active = projects.find(p => p.id === currentProjectId);
+      if (active) compareProducts = active.compareProducts.slice();
+    }
+    renderDashboard();
+  }
+  return changed;
+}
 function saveExportHistory() { saveData('exportHistory', exportHistory); }
 function saveCompareState() {
   saveData('compare_state', {
@@ -3162,15 +3400,17 @@ function switchPage(page) {
   document.querySelectorAll('.page').forEach(el => el.classList.add('hidden'));
   document.getElementById('page-' + page).classList.remove('hidden');
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
-  const titles = { dashboard: '仪表盘', templates: '参数模板', products: '产品库', align: '参数对齐', discovery: '竞品发现', compare: '参数对比', sandbox: '产品沙盘', export: '导出中心' };
+  const titles = { dashboard: '仪表盘', templates: '参数模板', products: '产品库', projects: '项目', align: '参数对齐', discovery: '竞品发现', compare: '参数对比', marketing: '卖点分析', sandbox: '产品沙盘', export: '导出中心' };
   document.getElementById('page-title').textContent = titles[page] || page;
   if (page === 'dashboard') renderDashboard();
   if (page === 'templates') renderTemplateList();
   if (page === 'products') { renderProducts(); probeLocalFetch(); }
+  if (page === 'projects') renderProjectTable();
   if (page === 'align') renderAlignReview();
   if (page === 'compare') renderCompareTable();
   if (page === 'sandbox') renderSandbox();
   if (page === 'export') renderExportHistory();
+  if (page === 'marketing') renderMarketing();
   if (page === 'discovery') renderDiscovery();
 }
 
@@ -3215,6 +3455,7 @@ function saveSettings() {
     showToast('设置未写入。请先点「释放被占额度」');
     return;
   }
+  scheduleBackendSync('settings', '/api/settings', appSettings);
   applyTheme();
   hideModal('settings');
   showToast('设置已保存');
@@ -3255,7 +3496,7 @@ function exportAllData() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'CompBench_数据备份_' + todayStr() + '.json';
+  a.download = 'IMOU-Compass_数据备份_' + todayStr() + '.json';
   a.click();
   URL.revokeObjectURL(url);
   showToast('数据备份已导出');
@@ -3521,6 +3762,8 @@ function renderProductBrandFilters() {
   el.innerHTML = chips.join('');
 }
 function renderProducts() {
+  // 产品库页不可见时不渲染缩略图，避免后台一次性加载全部产品图片。
+  if (currentPage !== 'products') return;
   const grid = document.getElementById('product-grid');
   if (!grid) return;
   renderProductBrandFilters();
@@ -3585,7 +3828,7 @@ function productPlaceholderImage(p) {
 }
 function renderProductImage(p) {
   const src = catalogDisplaySrc(p);
-  return '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(p.model) + '" data-ph="' + escapeHtml(productPlaceholderImage(p)) + '" onerror="fixBrokenProductImg(this)">';
+  return '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(p.model) + '" loading="lazy" data-ph="' + escapeHtml(productPlaceholderImage(p)) + '" onerror="fixBrokenProductImg(this)">';
 }
 function fixBrokenProductImg(img) {
   const src = img.getAttribute('src') || '';
@@ -4253,6 +4496,148 @@ function parsePageDoc(html, url) {
   });
   if (price) addSpec('价格', price);
   return { title: (title || '').trim(), description: (description || '').trim(), images: imgs, price, specs };
+}
+
+// ===== 官网卖点 / 宣传话术分析 =====
+let marketingState = { analyzed: [], specFilled: 0, focus: '' };
+function marketingProducts() {
+  const scope = (document.getElementById('marketingScope') || {}).value || 'project';
+  const cat = (document.getElementById('marketingCategory') || {}).value || '';
+  let list = [];
+  if (scope === 'compare') {
+    list = (compareProducts || []).slice();
+  } else if (scope === 'category') {
+    list = products.filter(p => !cat || String(p.category || '').trim() === cat);
+  } else {
+    const proj = projects.find(p => p.id === currentProjectId);
+    list = proj ? (proj.compareProducts || []).map(x => products.find(p => p.id === x.id)
+      || products.find(p => skuKey(p.brand, p.model) === skuKey(x.brand, x.model))).filter(Boolean) : (compareProducts || []).slice();
+  }
+  return list.filter(Boolean).slice(0, 20);
+}
+function extractSellingPoints(html) {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  const out = [];
+  const push = (t, source) => {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    if (t.length < 6 || t.length > 160) return;
+    if (window.Ontology && Ontology.isNoiseValue && Ontology.isNoiseValue(t)) return;
+    if (/cookie|privacy policy|terms of use|subscribe|all rights reserved|copyright/i.test(t)) return;
+    out.push({ text: t, source: source || '' });
+  };
+  const meta = sel => { const el = doc.querySelector(sel); return el ? (el.getAttribute('content') || '') : ''; };
+  push(doc.title, 'title');
+  ['meta[property="og:description"]', 'meta[name="description"]', 'meta[name="keywords"]'].forEach(s => push(meta(s), 'meta'));
+  doc.querySelectorAll('h1,h2,h3').forEach(el => push(el.textContent, 'heading'));
+  const featureSel = '[class*="feature"],[class*="highlight"],[class*="selling"],[class*="key-point"],[class*="benefit"],[id*="feature"],[id*="highlight"]';
+  doc.querySelectorAll(featureSel).forEach(el => { if (el.children.length < 4) push(el.textContent, 'feature'); });
+  doc.querySelectorAll('li').forEach(el => {
+    const t = String(el.textContent || '').trim();
+    if (/(detect|night|vision|wifi|battery|solar|storage|ai|smart|4k|2k|mp|zoom|ptz|防水|夜视|检测|云台|电池|存储|画质|像素|智能)/i.test(t)) push(t, 'list');
+  });
+  const seen = {};
+  return out.filter(x => {
+    const k = normFieldKey(x.text);
+    if (!k || seen[k]) return false;
+    seen[k] = 1;
+    return true;
+  }).slice(0, 40);
+}
+function classifySellingPoint(text) {
+  const n = normalizeText(text);
+  let best = '', bestLen = 0;
+  if (window.Ontology && Ontology.allItems) {
+    Ontology.allItems().forEach(it => {
+      [it.name].concat(it.aliases || []).forEach(label => {
+        const l = normalizeText(label || '');
+        if (l.length >= 3 && l.length > bestLen && n.includes(l)) { best = it.name; bestLen = l.length; }
+      });
+    });
+  }
+  if (best) return best;
+  const hit = Object.keys(FEATURE_KEYWORDS).find(feat => FEATURE_KEYWORDS[feat].some(w => n.includes(w)));
+  return hit || '其他';
+}
+async function runMarketingAnalysis() {
+  const status = document.getElementById('marketingStatus');
+  const list = marketingProducts();
+  if (!list.length) { showToast('请先选择产品或项目'); return; }
+  marketingState = { analyzed: [], specFilled: 0, focus: '' };
+  let skipped = 0;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (!p.officialUrl || !/^https?:\/\//i.test(p.officialUrl)) { skipped++; continue; }
+    status.textContent = '正在抓取详情页 ' + (i + 1) + '/' + list.length + '：' + p.brand + ' ' + p.model;
+    let html = null;
+    try { html = await fetchPageHtml(p.officialUrl); } catch (e) { html = null; }
+    if (!html) { skipped++; continue; }
+    const parsed = parsedFromHtml(html, p.officialUrl) || {};
+    const before = meaningfulParamCount(p);
+    applyParsedToProduct(p, parsed);
+    marketingState.specFilled += Math.max(0, meaningfulParamCount(p) - before);
+    p.sellingPoints = extractSellingPoints(html).map(x => Object.assign({}, x, { field: classifySellingPoint(x.text) }));
+    p.marketingTitle = parsed.title || '';
+    p.marketingUrl = p.officialUrl;
+    p.marketingAnalyzedAt = new Date().toISOString();
+    marketingState.analyzed.push(p);
+  }
+  saveProducts();
+  status.textContent = '分析完成：' + marketingState.analyzed.length + ' 款产品，补齐 ' + marketingState.specFilled
+    + ' 项规格，跳过 ' + skipped + ' 款（无官网链接或抓取受限）';
+  renderMarketing();
+  showToast('卖点分析完成，共 ' + marketingState.analyzed.length + ' 款');
+}
+function renderMarketing() {
+  const catSel = document.getElementById('marketingCategory');
+  if (catSel && !catSel.options.length) {
+    const cats = Array.from(new Set(products.map(p => String(p.category || '').trim()).filter(Boolean))).sort();
+    catSel.innerHTML = '<option value="">全部品类</option>' + cats.map(c => '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>').join('');
+  }
+  const list = marketingState.analyzed.filter(p => (p.sellingPoints || []).length);
+  const byField = {};
+  list.forEach(p => p.sellingPoints.forEach(x => { byField[x.field] = (byField[x.field] || 0) + 1; }));
+  const fields = Object.keys(byField).sort((a, b) => byField[b] - byField[a]);
+  document.getElementById('mkStatProducts').textContent = list.length;
+  document.getElementById('mkStatPoints').textContent = list.reduce((n, p) => n + p.sellingPoints.length, 0);
+  document.getElementById('mkStatFields').textContent = fields.filter(f => f !== '其他').length;
+  document.getElementById('mkStatSpec').textContent = marketingState.specFilled;
+  document.getElementById('marketingRanking').innerHTML = fields.length
+    ? fields.map(f => '<button class="btn btn-ghost btn-sm" onclick="setMarketingFocus(\'' + escapeHtml(f).replace(/'/g, "\\'") + '\')">' + escapeHtml(f) + ' <b>' + byField[f] + '</b></button>').join('')
+    : '<span style="font-size:12px;color:#9ca3af">尚未抓取到卖点数据</span>';
+  const fieldSel = document.getElementById('marketingField');
+  if (fieldSel) {
+    fieldSel.innerHTML = '<option value="">全部卖点</option>' + fields.map(f => '<option value="' + escapeHtml(f) + '">' + escapeHtml(f) + '（' + byField[f] + '）</option>').join('');
+    if (marketingState.focus && fields.includes(marketingState.focus)) fieldSel.value = marketingState.focus;
+  }
+  renderMarketingFocus();
+  document.getElementById('marketingCards').innerHTML = list.map(p => {
+    const pts = (p.sellingPoints || []).slice(0, 8);
+    return '<div class="card"><div class="card-body"><div style="font-weight:600;margin-bottom:4px">' + escapeHtml(p.brand + ' ' + p.model) + '</div>'
+      + '<div style="font-size:11px;color:#9ca3af;margin-bottom:8px">' + escapeHtml(p.category || '') + (p.marketingUrl ? ' · <a href="' + escapeHtml(p.marketingUrl) + '" target="_blank" rel="noopener">官网</a>' : '') + '</div>'
+      + pts.map((x, i) => '<div style="display:flex;gap:6px;margin-bottom:6px;font-size:12px"><span style="color:#9ca3af;min-width:18px">' + (i + 1) + '.</span><span><span class="keyword-chip">' + escapeHtml(x.field) + '</span> ' + escapeHtml(x.text) + '</span></div>').join('')
+      + '</div></div>';
+  }).join('') || '<div style="color:#9ca3af;font-size:13px">点击上方「抓取并分析」后显示各产品卖点排序。</div>';
+}
+function setMarketingFocus(field) {
+  marketingState.focus = field;
+  const sel = document.getElementById('marketingField');
+  if (sel) sel.value = field;
+  renderMarketingFocus();
+}
+function renderMarketingFocus() {
+  const el = document.getElementById('marketingFocus');
+  if (!el) return;
+  const field = (document.getElementById('marketingField') || {}).value || '';
+  if (!field) { el.innerHTML = '<div style="font-size:12px;color:#9ca3af">从下拉框或热度排行选择一个功能，查看不同产品如何表述它。</div>'; return; }
+  const rows = marketingState.analyzed.filter(p => p.sellingPoints && p.sellingPoints.some(x => x.field === field));
+  const all = marketingState.analyzed;
+  el.innerHTML = rows.length ? rows.map(p => {
+    const mine = p.sellingPoints.filter(x => x.field === field);
+    return '<div style="border-bottom:1px solid #f3f4f6;padding:8px 0"><div style="font-size:13px;font-weight:600">' + escapeHtml(p.brand + ' ' + p.model)
+      + ' <span style="font-size:11px;color:#2563eb;font-weight:400">强调 ' + mine.length + ' 次</span></div>'
+      + mine.slice(0, 3).map(x => '<div style="font-size:12px;color:#4b5563;margin-top:4px">· ' + escapeHtml(x.text) + '</div>').join('') + '</div>';
+  }).join('') + '<div style="font-size:12px;color:#9ca3af;margin-top:8px">' + (all.length - rows.length) + ' 款产品未在详情页提及该功能。</div>'
+    : '<div style="font-size:12px;color:#9ca3af">没有产品提及「' + escapeHtml(field) + '」。</div>';
 }
 
 let currentPasteTab = 'spec';
@@ -5091,6 +5476,9 @@ function renderCompareTable() {
   const tbody = document.getElementById('compare-tbody');
   if (!thead || !tbody) return;
   const cols = orderedCompareProducts();
+  const fieldHasValue = f => cols.some(p => !!getParam(p, f).trim());
+  const emptyFields = compareFields.filter(f => !fieldHasValue(f));
+  const visibleFields = showEmptyCompareFields ? compareFields : compareFields.filter(fieldHasValue);
 
   if (cols.length === 0) {
     thead.innerHTML = '<tr><th class="col-product">参数 / 产品</th></tr>';
@@ -5112,7 +5500,7 @@ function renderCompareTable() {
 
   let b = '';
   let lastCat = '';
-  compareFields.forEach(field => {
+  visibleFields.forEach(field => {
     const cat = (window.Ontology && Ontology.fieldCategory) ? Ontology.fieldCategory(field) : '';
     if (cat && cat !== lastCat && cat !== '其他') {
       lastCat = cat;
@@ -5129,11 +5517,18 @@ function renderCompareTable() {
     });
     b += '</tr>';
   });
+  if (emptyFields.length) {
+    b += '<tr class="compare-empty-toggle"><td colspan="' + (cols.length + 1) + '" style="text-align:center;padding:10px"><button class="btn btn-sm btn-secondary" onclick="toggleEmptyCompareFields()">' + (showEmptyCompareFields ? '折叠' : '展开') + ' ' + emptyFields.length + ' 个全空参数</button></td></tr>';
+  }
   b += '<tr><td><strong>操作</strong></td>' + cols.map(p => {
     const idx = compareProducts.findIndex(x => x.id === p.id);
     return '<td class="' + (p.id === ownProductId ? 'td-own' : '') + '"><button class="btn btn-sm btn-danger" onclick="removeCompareProduct(' + idx + ')">移除</button></td>';
   }).join('') + '</tr>';
   tbody.innerHTML = b;
+}
+function toggleEmptyCompareFields() {
+  showEmptyCompareFields = !showEmptyCompareFields;
+  renderCompareTable();
 }
 function editCell(td) {
   if (td.querySelector('input')) return;
@@ -5654,7 +6049,7 @@ function exportExcel() {
   ws['!cols'] = [{ wch: 16 }, ...cols.map(() => ({ wch: 22 }))];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '参数对比');
-  const fileName = 'CompBench_对比表_' + todayStr() + '.xlsx';
+  const fileName = 'IMOU-Compass_对比表_' + todayStr() + '.xlsx';
   XLSX.writeFile(wb, fileName);
   addExportHistory(fileName, 'Excel', templates[currentTemplateIdx].name, '245 KB');
   showToast('Excel 导出成功');
@@ -5666,18 +6061,18 @@ function downloadExcelTemplate() {
   ws['!cols'] = headers.map(() => ({ wch: 18 }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '产品导入模板');
-  XLSX.writeFile(wb, 'CompBench_产品导入模板.xlsx');
+  XLSX.writeFile(wb, 'IMOU-Compass_产品导入模板.xlsx');
   showToast('模板下载已启动');
 }
 async function exportCompareImage() {
   const el = document.querySelector('#page-compare .card');
   if (!el) { showToast('未找到对比表'); return; }
-  await captureElement(el, 'CompBench_对比表_' + todayStr() + '.png', 3);
+  await captureElement(el, 'IMOU-Compass_对比表_' + todayStr() + '.png', 3);
 }
 async function exportSandboxImage() {
   const el = document.getElementById('sandbox-capture-area');
   if (!el) { showToast('未找到沙盘'); return; }
-  await captureElement(el, 'CompBench_沙盘_' + todayStr() + '.png', 3);
+  await captureElement(el, 'IMOU-Compass_沙盘_' + todayStr() + '.png', 3);
 }
 async function exportImage() {
   await exportSandboxImage();
@@ -5709,7 +6104,7 @@ async function exportPPTX() {
   showToast('正在生成 PPTX...');
   try {
     const pptx = new PPTX();
-    pptx.author = appSettings.userName || 'CompBench';
+    pptx.author = appSettings.userName || 'IMOU-Compass';
     pptx.company = appSettings.userDept || '';
     pptx.subject = templates[currentTemplateIdx].name;
     pptx.title = '产品参数对比报告';
@@ -5719,7 +6114,7 @@ async function exportPPTX() {
     titleSlide.background = { color: 'F8FAFC' };
     titleSlide.addText('产品参数对比报告', { x: 0.5, y: 1.4, w: '90%', fontSize: 28, bold: true, color: '1E293B' });
     titleSlide.addText(templates[currentTemplateIdx].name, { x: 0.5, y: 2.2, w: '90%', fontSize: 18, color: '2563EB' });
-    const meta = [appSettings.userName, appSettings.userDept, appSettings.userEmail].filter(Boolean).join(' | ') || 'CompBench';
+    const meta = [appSettings.userName, appSettings.userDept, appSettings.userEmail].filter(Boolean).join(' | ') || 'IMOU-Compass';
     titleSlide.addText(meta, { x: 0.5, y: 3.0, w: '90%', fontSize: 12, color: '64748B' });
     titleSlide.addText('生成时间：' + nowStr(), { x: 0.5, y: 3.5, w: '90%', fontSize: 11, color: '94A3B8' });
 
@@ -5742,7 +6137,7 @@ async function exportPPTX() {
       align: 'center'
     });
 
-    const fileName = 'CompBench_报告_' + todayStr() + '.pptx';
+    const fileName = 'IMOU-Compass_报告_' + todayStr() + '.pptx';
     pptx.writeFile({ fileName }).then(() => {
       addExportHistory(fileName, 'PPTX', templates[currentTemplateIdx].name, '320 KB');
       showToast('PPTX 导出成功');
@@ -5769,7 +6164,7 @@ async function exportPDF() {
     pdf.rect(0, 0, pageW, 12, 'F');
     pdf.setTextColor(255, 255, 255);
     pdf.setFontSize(10);
-    pdf.text('CompBench Product Comparison', margin, 8);
+    pdf.text('IMOU-Compass Product Comparison', margin, 8);
     if (appSettings.logoUrl) {
       try {
         const img = new Image();
@@ -5819,7 +6214,7 @@ async function exportPDF() {
     }
 
     addPdfFooter(pdf, pageW, pageH, margin);
-    const fileName = 'CompBench_报告_' + todayStr() + '.pdf';
+    const fileName = 'IMOU-Compass_报告_' + todayStr() + '.pdf';
     pdf.save(fileName);
     addExportHistory(fileName, 'PDF', templates[currentTemplateIdx].name, '1.2 MB');
     showToast('PDF 导出成功');
@@ -5843,7 +6238,7 @@ function addPdfFooter(pdf, pageW, pageH, margin) {
     pdf.line(margin, pageH - 10, pageW - margin, pageH - 10);
     pdf.setTextColor(156, 163, 175);
     pdf.setFontSize(8);
-    pdf.text('CompBench | 产品参数对比工具', margin, pageH - 5);
+    pdf.text('IMOU-Compass | 产品参数对比工具', margin, pageH - 5);
     pdf.text(String(i) + ' / ' + pages, pageW - margin - 10, pageH - 5);
   }
 }
@@ -6013,15 +6408,126 @@ async function runDiscovery() {
   saveProducts();
   showToast(discoveryMatches.length ? ('匹配完成，找到 ' + discoveryMatches.length + ' 个相关竞品') : '未抓到真实竞品，请手工添加，不会使用模拟型号');
 }
+// 内嵌 AI 快速抓取：昵称/链接 -> 固定官网检索 -> 解析填入 -> 人工确认入库
+let quickScrapedProduct = null;
+function resolveOfficialUrlByNickname(text) {
+  const tokens = normalizeText(text).split(/\s+/).filter(t => t.length >= 2);
+  const hit = products.find(p => {
+    const hay = normalizeText((p.brand || '') + ' ' + (p.model || '') + ' ' + (p.category || ''));
+    return tokens.length > 0 && tokens.every(t => hay.includes(t));
+  });
+  if (hit) return { url: hit.officialUrl || '', brand: hit.brand, model: hit.model, category: hit.category, fromLibrary: true };
+  const brandName = inferBrand(text);
+  const key = brandKeyFromName(brandName) || brandKeyFromName(text);
+  if (!key || !brandDomains[key]) return { url: '', brand: brandName, model: text, category: inferCategory(text) };
+  const q = normalizeText(text).replace(normalizeText(brandName), '').trim() || 'camera';
+  return { url: '', searchUrl: brandDomains[key].searchTpl.replace('{q}', encodeURIComponent(q)), domain: brandDomains[key].domain, brand: brandDomains[key].name, model: text, category: inferCategory(text) };
+}
+async function quickScrapeProduct() {
+  const raw = document.getElementById('quickProductInput').value.trim();
+  if (!raw) { showToast('请输入产品昵称或官网链接'); return; }
+  const box = document.getElementById('quickScrapePreview');
+  const status = document.getElementById('quickScrapeStatus');
+  const fields = document.getElementById('quickScrapeFields');
+  box.classList.remove('hidden');
+  fields.style.display = 'none';
+  status.textContent = 'AI 正在解析官网规格…';
+  quickScrapedProduct = null;
+  let url = /^https?:\/\//i.test(raw) ? raw : '';
+  let guess = null;
+  if (!url) {
+    guess = resolveOfficialUrlByNickname(raw);
+    if (guess.fromLibrary && guess.url) {
+      url = guess.url;
+    } else if (guess.searchUrl) {
+      status.textContent = '正在固定官网检索：' + guess.domain + ' …';
+      const html = await fetchHtml(guess.searchUrl);
+      if (html) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const links = Array.from(doc.querySelectorAll('a[href*="product"], a[href*="/products/"], a[href*="/p/"]'));
+        const wanted = normalizeText(raw).replace(normalizeText(guess.brand), '').trim();
+        const pick = links.find(a => wanted && normalizeText(a.textContent || '').includes(wanted)) || links[0];
+        if (pick) {
+          let href = pick.getAttribute('href') || '';
+          if (href && !/^https?:/i.test(href)) href = 'https://' + guess.domain + (href.startsWith('/') ? '' : '/') + href;
+          url = href;
+        }
+      }
+    }
+  }
+  if (!url || !/^https?:\/\//i.test(url)) {
+    status.textContent = '未找到可用官网链接。请直接粘贴产品页 URL，或到产品库手工新建。';
+    showToast('未定位到官网页面，请改用完整 URL');
+    return;
+  }
+  status.textContent = '正在抓取并解析参数：' + url;
+  const html = await fetchPageHtml(url);
+  if (!html) {
+    status.textContent = '官网抓取受限：' + (lastPageFetch.error || '无规格表或被拦截') + '。可改用完整 URL 或复制规格文本入库。';
+    showToast('官网抓取失败，未生成模拟数据');
+    return;
+  }
+  const parsed = parsedFromHtml(html, url) || {};
+  let model = (guess && guess.fromLibrary && guess.model) || parsed.model || '';
+  if (!model) {
+    try {
+      const parts = new URL(url).pathname.split('/').filter(Boolean);
+      const last = parts[parts.length - 1] || '';
+      if (last && !/\.(html?|php|aspx)$/i.test(last)) model = last.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 40);
+    } catch (e) {}
+  }
+  const brand = (guess && guess.brand) || parsed.brand || inferBrand(raw) || inferBrand(parsed.title || raw);
+  const category = (guess && guess.category && guess.category !== '未分类') ? guess.category : (parsed.category || inferCategory(raw + ' ' + (parsed.title || '')));
+  const params = parsed.params || {};
+  quickScrapedProduct = { brand, model: model || raw.slice(0, 40), category: category || '未分类', url, params, raw_params: params, image: parsed.image || '' };
+  document.getElementById('qsBrand').value = brand;
+  document.getElementById('qsModel').value = quickScrapedProduct.model;
+  document.getElementById('qsCategory').value = quickScrapedProduct.category;
+  document.getElementById('qsUrl').value = url;
+  document.getElementById('qsParamsSummary').textContent = '内嵌 AI 解析到 ' + Object.keys(params).length + ' 项参数' + (parsed.image ? '，并识别到产品图' : '');
+  status.textContent = '已填入，请确认后入库：';
+  fields.style.display = 'block';
+}
+function confirmQuickScrape() {
+  if (!quickScrapedProduct) { showToast('请先抓取产品'); return; }
+  const brand = document.getElementById('qsBrand').value.trim();
+  const model = document.getElementById('qsModel').value.trim();
+  const category = document.getElementById('qsCategory').value.trim() || '未分类';
+  const url = document.getElementById('qsUrl').value.trim();
+  if (!brand || !model) { showToast('品牌和型号不能为空'); return; }
+  const p = Object.assign({}, quickScrapedProduct, { id: uuid(), brand, model, category, officialUrl: url, type: 'competitor', tag: 'competitor' });
+  const up = upsertProduct(p);
+  if (!up || !up.product || up.blocked) { showToast('入库失败，请重试'); return; }
+  markUserContributed(up.product);
+  if (!up.product.image && url) scrapeProductImage(url, up.product.id);
+  saveProducts();
+  if (!discoveryOwnProduct) discoveryOwnProduct = { brand, model, category, keywords: extractKeywords(document.getElementById('quickProductInput').value + ' ' + brand + ' ' + model), text: document.getElementById('quickProductInput').value };
+  if (!discoveryMatches.some(m => m && m.product && m.product.id === up.product.id)) {
+    discoveryMatches.unshift({ product: up.product, ...scoreMatch(discoveryOwnProduct, up.product), selected: true, source: 'AI 抓取' });
+  }
+  renderProducts(); renderCompareTable(); renderDiscoveryResult();
+  document.getElementById('quickScrapeFields').style.display = 'none';
+  document.getElementById('quickScrapeStatus').textContent = '已入库：' + brand + ' ' + model;
+  quickScrapedProduct = null;
+  showToast('已入库并加入候选：' + brand + ' ' + model);
+}
+function cancelQuickScrape() {
+  quickScrapedProduct = null;
+  document.getElementById('quickScrapeFields').style.display = 'none';
+  document.getElementById('quickScrapeStatus').textContent = '';
+}
 function renderDiscovery() {
   if (discoveryOwnProduct) renderDiscoveryResult(); else resetDiscovery();
 }
 function renderDiscoveryResult() {
+  if (!discoveryOwnProduct) { resetDiscovery(); return; }
+  discoveryMatches = discoveryMatches.filter(m => m && m.product);
+  const kws = discoveryOwnProduct.keywords || [];
   document.getElementById('discoveryEmpty').classList.add('hidden');
   document.getElementById('discoveryResult').classList.remove('hidden');
   document.getElementById('discoveryKeywords').style.display = 'block';
-  document.getElementById('discoveryKeywordList').innerHTML = discoveryOwnProduct.keywords.map(k => '<span class="keyword-chip">' + escapeHtml(k) + '</span>').join('');
-  document.getElementById('ownProductMeta').innerHTML = '<strong>' + escapeHtml(discoveryOwnProduct.brand + ' ' + discoveryOwnProduct.model) + '</strong><br>品类：' + escapeHtml(discoveryOwnProduct.category) + '<br>关键词：' + discoveryOwnProduct.keywords.length + ' 个';
+  document.getElementById('discoveryKeywordList').innerHTML = kws.map(k => '<span class="keyword-chip">' + escapeHtml(k) + '</span>').join('');
+  document.getElementById('ownProductMeta').innerHTML = '<strong>' + escapeHtml(discoveryOwnProduct.brand + ' ' + discoveryOwnProduct.model) + '</strong><br>品类：' + escapeHtml(discoveryOwnProduct.category) + '<br>关键词：' + kws.length + ' 个';
   document.getElementById('matchCount').textContent = discoveryMatches.length;
   const list = document.getElementById('matchList');
   if (discoveryMatches.length === 0) {
@@ -6031,7 +6537,7 @@ function renderDiscoveryResult() {
   list.innerHTML = discoveryMatches.map((m, i) => {
     const p = m.product;
     const selected = m.selected ? 'selected' : '';
-    const reasons = m.reasons.map(r => '<span class="keyword-chip">' + escapeHtml(r) + '</span>').join('');
+    const reasons = (m.reasons || []).map(r => '<span class="keyword-chip">' + escapeHtml(r) + '</span>').join('');
     const source = p.officialUrl ? '<div style="font-size:11px;margin-top:4px"><a href="' + escapeHtml(p.officialUrl) + '" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none" onclick="event.stopPropagation()">&#127760; ' + escapeHtml(m.source || '官网') + '</a></div>' : '';
     return '<div class="match-card ' + selected + '" onclick="toggleMatchSelection(' + i + ')"><input type="checkbox" class="checkbox" aria-label="选择匹配产品 ' + escapeHtml(p.brand + ' ' + p.model) + '" ' + (m.selected ? 'checked' : '') + ' onclick="event.stopPropagation();toggleMatchSelection(' + i + ')"><div class="thumb">' + renderProductImage(p) + '</div><div class="info"><div class="brand">' + escapeHtml(p.brand) + '</div><div class="model">' + escapeHtml(p.model) + '</div><div class="reason">匹配原因：' + (reasons || '综合相似') + '</div>' + source + '</div><div class="score">' + m.score + '%</div></div>';
   }).join('');
@@ -6175,6 +6681,10 @@ function renderDashboard() {
     hint.textContent = parts.join(' · ') || '规格已较完整';
   }
   updateAlignBadge();
+  renderProjectTable();
+  renderRecentProjects();
+}
+function renderProjectTable() {
   const tbody = document.getElementById('project-list');
   if (!tbody) return;
   if (projects.length === 0) {
@@ -6185,7 +6695,7 @@ function renderDashboard() {
     const ownBrands = Array.from(new Set(p.compareProducts.filter(x => x.type === 'own').map(x => x.brand))).join(' / ') || '-';
     const compCount = p.compareProducts.filter(x => x.type === 'competitor').length;
     const checked = selectedProjectIds.has(p.id) ? 'checked' : '';
-    return '<tr><td><input type="checkbox" class="checkbox" aria-label="选择项目 ' + escapeHtml(p.name) + '" ' + checked + ' onclick="toggleProjectSelection(\'' + p.id + '\')"></td><td><strong>' + escapeHtml(p.name) + '</strong></td><td>' + escapeHtml(p.category) + '</td><td>' + escapeHtml(ownBrands) + '</td><td>' + compCount + '</td><td>' + escapeHtml(p.updatedAt) + '</td><td><button class="btn btn-sm btn-ghost" onclick="loadProject(\'' + p.id + '\')">打开</button><button class="btn btn-sm btn-ghost" style="color:#dc2626" onclick="deleteProject(\'' + p.id + '\')">删除</button></td></tr>';
+    return '<tr><td><input type="checkbox" class="checkbox" aria-label="选择项目 ' + escapeHtml(p.name) + '" ' + checked + ' onclick="toggleProjectSelection(\'' + p.id + '\')"></td><td><strong>' + escapeHtml(p.name) + '</strong></td><td>' + escapeHtml(p.category) + '</td><td>' + escapeHtml(ownBrands) + '</td><td>' + compCount + '</td><td>' + escapeHtml(p.updatedAt) + '</td><td><button class="btn btn-sm btn-ghost" onclick="openProject(\'' + p.id + '\')">打开</button><button class="btn btn-sm btn-ghost" style="color:#dc2626" onclick="deleteProject(\'' + p.id + '\')">删除</button></td></tr>';
   }).join('');
   const allChecked = projects.length > 0 && projects.every(p => selectedProjectIds.has(p.id));
   const selectAllBox = document.getElementById('projectSelectAll');
@@ -6235,20 +6745,52 @@ function saveCurrentAsProject() {
     document.getElementById('newProjectName').value = document.getElementById('compare-template-name').textContent + ' 对比';
   }
 }
-function loadProject(id) {
+let viewingProjectId = null;
+function openProject(id) {
   const p = projects.find(x => x.id === id);
   if (!p) { showToast('项目不存在'); return; }
-  showToast('正在加载项目：' + p.name);
-  currentProjectId = id;
+  viewingProjectId = id;
+  const ownBrands = Array.from(new Set((p.compareProducts || []).filter(x => x.type === 'own').map(x => x.brand))).join(' / ') || '-';
+  const compCount = (p.compareProducts || []).filter(x => x.type === 'competitor').length;
+  document.getElementById('projectViewMeta').innerHTML =
+    '<div style="font-size:15px;font-weight:600;margin-bottom:8px">' + escapeHtml(p.name) + '</div>'
+    + '<div style="font-size:13px;color:#4b5563">品类：' + escapeHtml(p.category || '-') + '</div>'
+    + '<div style="font-size:13px;color:#4b5563">模板：' + escapeHtml(p.template || '-') + '</div>'
+    + '<div style="font-size:13px;color:#4b5563">自有品牌：' + escapeHtml(ownBrands) + '</div>'
+    + '<div style="font-size:13px;color:#4b5563">竞品数：' + compCount + '</div>'
+    + '<div style="font-size:13px;color:#4b5563">产品总数：' + (p.compareProducts || []).length + '</div>'
+    + (p.desc ? '<div style="font-size:13px;color:#6b7280;margin-top:8px">' + escapeHtml(p.desc) + '</div>' : '');
+  showModal('projectView');
+}
+function importProject(target) {
+  const p = projects.find(x => x.id === viewingProjectId);
+  if (!p) { showToast('请先选择一个项目'); return; }
+  currentProjectId = p.id;
   const tplIdx = templates.findIndex(t => t.name === p.template);
   currentTemplateIdx = tplIdx >= 0 ? tplIdx : 0;
   compareFields = [...(p.compareFields || templateFieldNames(templates[currentTemplateIdx]))];
-  compareProducts = [...p.compareProducts];
+  compareProducts = (p.compareProducts || []).map(cp => {
+    if (!cp) return null;
+    const full = products.find(x => x.id === cp.id)
+      || products.find(x => skuKey(x.brand, x.model) === skuKey(cp.brand, cp.model));
+    return full || cp;
+  }).filter(Boolean);
+  p.compareProducts = compareProducts.slice();
   ownProductId = p.ownProductId || (compareProducts.find(x => x.type === 'own') || {}).id || null;
   compareLensCustom = !templates.find(t => t.name === p.template);
   saveCompareState();
-  setTimeout(() => { switchPage('compare'); renderCompareTable(); }, 300);
+  hideModal('projectView');
+  viewingProjectId = null;
+  if (target === 'sandbox') {
+    switchPage('sandbox');
+    generateSandbox();
+  } else {
+    switchPage('compare');
+    renderCompareTable();
+  }
+  showToast('已导入项目：' + p.name);
 }
+function loadProject(id) { openProject(id); }
 function deleteProject(id) {
   showConfirm('确定删除该项目？', () => {
     projects = projects.filter(p => p.id !== id);
@@ -6286,6 +6828,7 @@ function batchDeleteProjects() {
 
 // ===== Init =====
 document.addEventListener('DOMContentLoaded', () => {
+  renderNavIcons();
   loadSettings();
   bindManualUpload();
   bindDiscoveryUpload();
@@ -6320,7 +6863,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderDashboard();
   }).catch(() => {});
   probeLocalFetch();
-  bootOntology().then(() => bootProductsStore()).then(() => mergeFileCatalog()).then(() => {
+  bootOntology().then(() => bootProductsStore()).then(() => mergeFileCatalog()).then(() => ensureDefaultProjects()).then(() => hydrateProjectProducts()).then(() => {
     remapAllProducts('已按对齐规则刷新全部抓取参数');
     if (appSettings.enableSharedCatalog && sharedCatalogUrl()) {
       return syncSharedCatalog({ silent: true }).then(() => {

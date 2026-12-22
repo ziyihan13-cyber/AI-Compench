@@ -434,7 +434,7 @@ html,body{background:var(--canvas);color:var(--ink)}
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap" data-page-node-id="6CRsgV7t7h9vlI0nMSw3mT">
-          <input class="form-input" id="productModelSearch" name="productModelSearch" placeholder="按型号搜索，如 C216、S340、Argus 4" style="max-width:320px" oninput="filterProductModel(this.value)" autocomplete="off" data-page-node-id="4x6lrydR7M6dcSugC2mA2P">
+          <input class="form-input" id="productModelSearch" name="productModelSearch" placeholder="搜索品牌或型号，如 IMOU、C216、Argus 4" style="max-width:320px" oninput="filterProductModel(this.value)" autocomplete="off" data-page-node-id="4x6lrydR7M6dcSugC2mA2P">
         </div>
         <div class="sandbox-filters" id="product-brand-filters" style="margin-bottom:12px" data-page-node-id="Dqq1E1u1vVEL0wq8M2Te8p"></div>
         <div class="grid-4" id="product-grid" data-page-node-id="pSJKzIodoNOscLoGQ4uY0k"></div>
@@ -3710,27 +3710,30 @@ function switchProdTab(el, tab) {
   el.classList.add('active');
   renderProducts();
 }
+function isOwnBrand(p) {
+  return String((p && p.brand) || '').trim().toUpperCase() === 'IMOU';
+}
 function poolByType() {
-  return products.filter(p => productFilter === 'all' || p.type === productFilter);
+  if (productFilter === 'own') return products.filter(isOwnBrand);
+  if (productFilter === 'competitor') return products.filter(p => !isOwnBrand(p));
+  return products.slice();
 }
 function normModelKey(s) {
   return String(s || '').toLowerCase().replace(/[\s\-_.™®]/g, '');
 }
-function modelMatchesQuery(p, q) {
-  if (!q) return true;
-  const model = String(p.model || '');
-  const raw = model.toLowerCase();
-  const query = q.toLowerCase().trim();
+function productMatchesQuery(p, q) {
+  const query = String(q || '').toLowerCase().trim();
   if (!query) return true;
-  if (raw.indexOf(query) >= 0) return true;
+  const brand = String(p.brand || '');
+  const model = String(p.model || '');
+  if ((brand + ' ' + model).toLowerCase().indexOf(query) >= 0) return true;
   const nq = normModelKey(query);
-  const nm = normModelKey(model);
-  return !!(nq && nm.indexOf(nq) >= 0);
+  return !!(nq && (normModelKey(brand).indexOf(nq) >= 0 || normModelKey(model).indexOf(nq) >= 0));
 }
 function getVisibleProducts() {
   return poolByType().filter(p => {
-    if (productBrandFilter !== 'all' && String(p.brand || '').trim() !== productBrandFilter) return false;
-    return modelMatchesQuery(p, productModelQuery);
+    if (productBrandFilter !== 'all' && String(p.brand || '').trim().toLowerCase() !== String(productBrandFilter).toLowerCase()) return false;
+    return productMatchesQuery(p, productModelQuery);
   });
 }
 function filterProductBrand(brand) {
@@ -3748,10 +3751,11 @@ function filterProductModel(q) {
 function renderProductBrandFilters() {
   const el = document.getElementById('product-brand-filters');
   if (!el) return;
-  const pool = poolByType().filter(p => modelMatchesQuery(p, productModelQuery));
+  const pool = poolByType().filter(p => productMatchesQuery(p, productModelQuery));
   const counts = {};
   pool.forEach(p => {
-    const b = String(p.brand || '').trim() || '未分类';
+    const raw = String(p.brand || '').trim() || '未分类';
+    const b = raw.toLowerCase() === 'imou' ? 'IMOU' : raw;
     counts[b] = (counts[b] || 0) + 1;
   });
   const brands = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'zh'));

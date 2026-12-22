@@ -5,7 +5,7 @@ const vm = require('vm');
 const Database = require('better-sqlite3');
 
 const ROOT = path.resolve(__dirname, '..');
-const PORT = 8787;
+const PORT = Number(process.env.PORT || 8787);
 const KEY = process.env.DEEPSEEK_API_KEY || '';
 const BASE = 'https://api.deepseek.com';
 const MODEL = 'deepseek-flash';
@@ -250,8 +250,8 @@ const server = http.createServer(async (req, res) => {
   return serveStatic(req, res, p);
 });
 
-server.listen(PORT, '127.0.0.1', async () => {
-  console.log('CompBench site + API on http://127.0.0.1:' + PORT);
+server.listen(PORT, '0.0.0.0', async () => {
+  console.log('IMOU-Compass site + API on http://0.0.0.0:' + PORT);
   console.log('SQLite: ' + DB_PATH);
   console.log('Default model: ' + MODEL + ' | Pro: ' + PRO_MODEL + ' | 按需自动路由: 开启');
   console.log('Data counts: ' + JSON.stringify({

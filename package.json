@@ -1,7 +1,10 @@
 {
   "name": "compbench-fetch",
   "private": true,
-  "description": "IMOU-Compass 本机 Playwright 抓取辅助",
+  "description": "IMOU-Compass 产品参数对比与竞品洞察工具",
+  "scripts": {
+    "start": "node server/server.js"
+  },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
     "playwright": "^1.49.1"

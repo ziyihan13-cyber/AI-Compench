@@ -386,6 +386,8 @@ html,body{background:var(--canvas);color:var(--ink)}
           <div style="display:flex;gap:8px">
             <button class="btn btn-ghost btn-sm" onclick="selectAllProjects(true)">全选</button>
             <button class="btn btn-ghost btn-sm" onclick="selectAllProjects(false)">全不选</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportSelectedProjectsExcel()">导出所选 Excel</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportSelectedProjectsHtml()">导出分享 HTML</button>
             <button class="btn btn-danger btn-sm" onclick="batchDeleteProjects()">批量删除</button>
             <button class="btn btn-primary btn-sm" onclick="showModal('newProject')">+ 新建项目</button>
           </div>
@@ -6053,6 +6055,88 @@ function exportExcel() {
   XLSX.writeFile(wb, fileName);
   addExportHistory(fileName, 'Excel', templates[currentTemplateIdx].name, '245 KB');
   showToast('Excel 导出成功');
+}
+function selectedProjectsForExport() {
+  const picked = projects.filter(p => selectedProjectIds.has(p.id));
+  return picked.length ? picked : projects.slice();
+}
+function resolveProjectProducts(p) {
+  return (p.compareProducts || []).map(cp => {
+    if (!cp) return null;
+    return products.find(x => x.id === cp.id)
+      || products.find(x => skuKey(x.brand, x.model) === skuKey(cp.brand, cp.model))
+      || cp;
+  }).filter(Boolean);
+}
+function projectFields(p) {
+  if (p.compareFields && p.compareFields.length) return p.compareFields.slice();
+  const tpl = templates.find(t => t.name === p.template) || templates.find(t => String(t.category || '').trim() === String(p.category || '').trim());
+  return tpl ? tpl.fields.slice() : [];
+}
+function exportSelectedProjectsExcel() {
+  if (typeof XLSX === 'undefined') { showToast('Excel 库未加载，请检查网络'); return; }
+  const list = selectedProjectsForExport();
+  if (!list.length) { showToast('暂无可导出的项目'); return; }
+  const wb = XLSX.utils.book_new();
+  const summary = [['项目名称', '品类', '模板', '产品数', '自有品牌', '竞品数', '最后更新']];
+  list.forEach(p => {
+    const items = resolveProjectProducts(p);
+    const ownBrands = Array.from(new Set(items.filter(x => x.type === 'own').map(x => x.brand))).join(' / ') || '-';
+    summary.push([p.name, p.category || '', p.template || '', items.length, ownBrands,
+      items.filter(x => x.type !== 'own').length, p.updatedAt || '']);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), '项目汇总');
+
+  const used = new Set();
+  list.forEach((p, idx) => {
+    const items = resolveProjectProducts(p);
+    const fields = projectFields(p);
+    const rows = [['参数', ...items.map(x => (x.id === p.ownProductId ? '[本品] ' : '') + (x.brand || '') + ' ' + (x.model || ''))]];
+    fields.forEach(f => rows.push([f, ...items.map(x => getParam(x, f) || '')]));
+    let name = String(p.name || ('项目' + (idx + 1))).replace(/[\\/*?:[\]]/g, '_').slice(0, 24) || ('项目' + (idx + 1));
+    if (used.has(name)) name = (idx + 1) + '_' + name;
+    used.add(name);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{ wch: 18 }, ...items.map(() => ({ wch: 22 }))];
+    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
+  });
+  const fileName = 'IMOU-Compass_多项目导出_' + todayStr() + '.xlsx';
+  XLSX.writeFile(wb, fileName);
+  addExportHistory(fileName, 'Excel', list.length + ' 个项目', Math.max(1, Math.round(list.length * 24)) + ' KB');
+  showToast('已导出 ' + list.length + ' 个项目');
+}
+function exportSelectedProjectsHtml() {
+  const list = selectedProjectsForExport();
+  if (!list.length) { showToast('暂无可导出的项目'); return; }
+  const esc = escapeHtml;
+  const sections = list.map(p => {
+    const items = resolveProjectProducts(p);
+    const fields = projectFields(p);
+    const head = '<tr><th>参数</th>' + items.map(x => '<th>' + esc((x.brand || '') + ' ' + (x.model || '')) + (x.id === p.ownProductId ? ' <span class="own">本品</span>' : '') + '</th>').join('') + '</tr>';
+    const body = fields.map(f => '<tr><th>' + esc(f) + '</th>' + items.map(x => '<td>' + esc(getParam(x, f) || '—') + '</td>').join('') + '</tr>').join('');
+    return '<section><h2>' + esc(p.name) + '</h2><p class="meta">' + esc(p.category || '未分类') + ' · ' + esc(p.template || '') + ' · ' + items.length + ' 款产品 · 更新于 ' + esc(p.updatedAt || '—') + '</p>'
+      + '<div class="table-wrap"><table>' + head + body + '</table></div></section>';
+  }).join('');
+  const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>IMOU-Compass 项目分享</title><style>'
+    + 'body{margin:0;background:#f6f7f9;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}'
+    + '.wrap{max-width:1180px;margin:0 auto;padding:32px 20px 64px}h1{font-size:24px;margin:0 0 8px}.lead{color:#64748b;font-size:13px;margin-bottom:28px}'
+    + 'section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px;margin-bottom:16px}h2{font-size:17px;margin:0 0 6px}.meta{color:#64748b;font-size:12px;margin:0 0 14px}'
+    + '.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid #f1f5f9;padding:9px 10px;text-align:left;vertical-align:top}thead th{background:#f8fafc;color:#334155;white-space:nowrap}tbody th{color:#475569;font-weight:600;white-space:nowrap}.own{color:#1d4ed8;font-size:10px}'
+    + 'footer{color:#94a3b8;font-size:11px;text-align:center;margin-top:24px}</style></head><body><div class="wrap">'
+    + '<h1>IMOU-Compass · 项目对比分享</h1><p class="lead">共 ' + list.length + ' 个项目 · 生成于 ' + esc(new Date().toLocaleString('zh-CN')) + ' · 仅包含当前对比表数据</p>'
+    + sections + '<footer>由 IMOU-Compass 生成 · 静态 HTML，可直接上传至任意静态托管分享链接</footer></div></body></html>';
+  const fileName = 'IMOU-Compass_项目分享_' + todayStr() + '.html';
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  addExportHistory(fileName, 'HTML', list.length + ' 个项目', Math.max(1, Math.round(html.length / 1024)) + ' KB');
+  showToast('已导出分享 HTML（' + list.length + ' 个项目）');
 }
 function downloadExcelTemplate() {
   if (typeof XLSX === 'undefined') { showToast('Excel 库未加载，请检查网络'); return; }

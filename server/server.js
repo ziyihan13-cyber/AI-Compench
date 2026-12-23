@@ -246,6 +246,31 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (p === '/api/scrape' && req.method === 'POST') {
+    const body = await readBody(req);
+    const url = String((body && body.url) || '');
+    if (!/^https?:\/\//i.test(url)) return json(res, 400, { ok: false, error: 'invalid url' });
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      const r = await fetch(url, {
+        signal: ctrl.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9,zh-CN;q=0.8'
+        },
+        redirect: 'follow'
+      });
+      clearTimeout(timer);
+      const html = await r.text();
+      if (!r.ok) return json(res, 502, { ok: false, error: 'HTTP ' + r.status });
+      return json(res, 200, { ok: true, html, url: r.url || url });
+    } catch (e) {
+      return json(res, 502, { ok: false, error: String(e.message || e) });
+    }
+  }
+
   if (p.startsWith('/api/')) return json(res, 404, { ok: false, error: 'not found' });
   return serveStatic(req, res, p);
 });

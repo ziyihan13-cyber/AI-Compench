@@ -1828,7 +1828,8 @@
         "档位": "Lite",
         "云台角度": "0°-355° pan & -5°-80° tilt"
       },
-      "note": "Excel 昵称 A1-L，官网 A1"
+      "note": "Excel 昵称 A1-L，官网 A1",
+      "image": "data/images/PT_Camera__col01__18.jpg"
     },
     {
       "brand": "imou",
@@ -1865,7 +1866,8 @@
         "视场角": "3MP:79°/43°/94°; 5MP:87°/48°/108°",
         "云台角度": "0~355°Pan, -5~50°Tilt",
         "变焦": "8x"
-      }
+      },
+      "image": "data/images/PT_Camera__col01__21.jpg"
     },
     {
       "brand": "imou",
@@ -1903,7 +1905,8 @@
         "光圈/焦距": "3.6mm",
         "云台角度": "355°Pan & -5~80°Tilt"
       },
-      "note": "Excel 列 Ranger 2/2C Pro，官网 Ranger 2 Pro"
+      "note": "Excel 列 Ranger 2/2C Pro，官网 Ranger 2 Pro",
+      "image": "data/images/PT_Camera__col26__4.jpg"
     },
     {
       "brand": "imou",
@@ -1929,7 +1932,8 @@
         "档位": "Pro",
         "云台角度": "355° / -5~80°"
       },
-      "note": "官网新增（Excel 未列）"
+      "note": "官网新增（Excel 未列）",
+      "image": "data/images/PT_Camera__col31__46.jpg"
     },
     {
       "brand": "EZVIZ",
@@ -7570,7 +7574,8 @@
         "工作环境": "-30°C to +60°C",
         "光圈/焦距": "2.8/3.6/6mm",
         "颜色": "Smart Color Night Vision"
-      }
+      },
+      "image": "data/images/Bullet__col04__45.jpg"
     },
     {
       "brand": "imou",
@@ -20260,7 +20265,8 @@
         "供电": "100V~240V",
         "接口": "E26/E27",
         "光圈/焦距": "2.8mm F2.0"
-      }
+      },
+      "image": "data/images/Bulb_Cam__col04__1.jpg"
     },
     {
       "brand": "imou",
@@ -21780,7 +21786,8 @@
         "补光灯类型": "Brightness: 2000lm\nColor Temperature: 3000K",
         "光圈/焦距": "2.8mm",
         "颜色": "B/W"
-      }
+      },
+      "image": "data/images/FloodLight__col02__0.jpg"
     },
     {
       "brand": "EZVIZ",
@@ -23485,7 +23492,8 @@
         "区域检测": "Others",
         "光圈/焦距": "Resolution",
         "颜色": "Onvif"
-      }
+      },
+      "image": "data/images/PoE_series___col17__14.jpg"
     },
     {
       "brand": "imou",
@@ -24071,7 +24079,8 @@
         "移动侦测": "Metal+Plastic",
         "光圈/焦距": "2MP/4MP",
         "颜色": "√"
-      }
+      },
+      "image": "data/images/PoE_series___col17__13.jpg"
     },
     {
       "brand": "Hikvision",
@@ -24225,7 +24234,8 @@
         "区域检测": "Others",
         "光圈/焦距": "Resolution",
         "颜色": "Onvif"
-      }
+      },
+      "image": "data/images/PoE_series___col18__15.jpg"
     },
     {
       "brand": "imou",

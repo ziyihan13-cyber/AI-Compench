@@ -227,7 +227,7 @@ const server = http.createServer(async (req, res) => {
     ].join('\n');
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 55000);
+      const timer = setTimeout(() => ctrl.abort(), 85000);
       let r;
       try {
         r = await fetch(BASE + '/chat/completions', {
@@ -271,6 +271,118 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, html, url: r.url || url });
     } catch (e) {
       return json(res, 502, { ok: false, error: String(e.message || e) });
+    }
+  }
+
+  // 把 HTML 转成可读文本，供 AI 提取规格 / 卖点
+  function htmlToText(html) {
+    return String(html || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+      .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/\s+/g, ' ').trim();
+  }
+  function parseJsonLoose(text) {
+    const s = String(text || '').replace(/```(?:json)?/gi, '').trim();
+    const m = s.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    try { return JSON.parse(m[0]); } catch (e) { return null; }
+  }
+
+  // 统一的 AI 抓取：URL / 规格文本 -> 结构化品牌/型号/品类/参数/卖点
+  if (p === '/api/ai-scrape' && req.method === 'POST') {
+    const body = await readBody(req);
+    const url = String((body && body.url) || '').trim();
+    const rawText = String((body && body.text) || '').trim();
+    const mode = body && body.mode === 'marketing' ? 'marketing' : 'specs';
+    if (!/^https?:\/\//i.test(url) && !rawText) return json(res, 400, { ok: false, error: '请提供有效的 URL 或规格文本' });
+
+    let pageText = rawText, pageTitle = '', pageImage = '', fetchOk = !url, fetchError = '';
+    if (url && /^https?:\/\//i.test(url)) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 20000);
+        let r;
+        try {
+          r = await fetch(url, {
+            signal: ctrl.signal,
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              'Accept-Language': 'zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7'
+            },
+            redirect: 'follow'
+          });
+        } finally { clearTimeout(timer); }
+        const html = await r.text();
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        fetchOk = true;
+        const tm = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        pageTitle = tm ? htmlToText(tm[1]).slice(0, 160) : '';
+        const im = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
+          || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+        pageImage = im ? im[1] : '';
+        pageText = [rawText, pageTitle, htmlToText(html)].filter(Boolean).join(' | ');
+      } catch (e) {
+        fetchError = String(e.message || e);
+        pageText = [rawText, pageTitle].filter(Boolean).join(' | ');
+      }
+    }
+    if (!KEY) return json(res, 500, { ok: false, error: 'DEEPSEEK_API_KEY 未配置', fetchOk, fetchError });
+
+    const clipped = pageText.slice(0, 12000);
+    const fieldsHint = mode === 'marketing'
+      ? '包括品牌、型号、品类、主要规格参数(params 对象)、营销卖点(sellingPoints 字符串数组，每条不超过60字)、产品标题(title)'
+      : '包括品牌、型号、品类、规格参数(params 对象，键为中文参数名，值为规格文本)、营销卖点(sellingPoints 字符串数组)';
+    const prompt = [
+      '你是产品规格与卖点提取助手。只依据给定网页文本提取，不要编造未出现的规格。',
+      '只输出一个 JSON 对象，不要任何解释文字，字段：brand, model, category, params, sellingPoints, title。',
+      '字段说明：' + fieldsHint + '。',
+      url ? '来源网址：' + url : '',
+      '网页/规格文本：' + (clipped || '（无正文，仅根据网址与标题推断品牌型号，params 可为空对象）')
+    ].filter(Boolean).join('\n');
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 50000);
+      let r;
+      try {
+        r = await fetch(BASE + '/chat/completions', {
+          method: 'POST', signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
+          body: JSON.stringify({ model: MODEL, messages: [{ role: 'user', content: prompt }], temperature: 0.1, stream: false })
+        });
+      } finally { clearTimeout(timer); }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return json(res, 502, { ok: false, error: (d.error && d.error.message) || ('DeepSeek HTTP ' + r.status), fetchOk, fetchError });
+      const text = d.choices && d.choices[0] && d.choices[0].message ? d.choices[0].message.content : '';
+      const obj = parseJsonLoose(text) || {};
+      const params = {};
+      if (obj.params && typeof obj.params === 'object') {
+        Object.entries(obj.params).forEach(([k, v]) => {
+          const val = String(v == null ? '' : v).trim();
+          if (k && val && val !== '-') params[String(k).trim()] = val;
+        });
+      }
+      return json(res, 200, {
+        ok: true, fetchOk, fetchError, model: d.model || MODEL, mode: 'model',
+        data: {
+          brand: String(obj.brand || '').trim(),
+          model: String(obj.model || '').trim(),
+          category: String(obj.category || '').trim(),
+          params,
+          sellingPoints: Array.isArray(obj.sellingPoints) ? obj.sellingPoints.map(x => String(x || '').trim()).filter(Boolean).slice(0, 20) : [],
+          title: String(obj.title || pageTitle || '').trim(),
+          image: pageImage,
+          url,
+          textLength: clipped.length
+        }
+      });
+    } catch (e) {
+      return json(res, 502, { ok: false, error: String(e.message || e), fetchOk, fetchError });
     }
   }
 

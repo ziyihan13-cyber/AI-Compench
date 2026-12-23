@@ -492,6 +492,7 @@ html,body{background:var(--canvas);color:var(--ink)}
               <button class="btn btn-orange btn-sm" onclick="exportPPTX()" data-page-node-id="eYxtrEz8El82qJ4rShbzHI">&#127912; 导出 PPTX</button>
               <button class="btn btn-orange btn-sm" onclick="exportPDF()" data-page-node-id="KvivjTr1LKUtSvPpbuD1WL">&#128196; 导出 PDF</button>
               <button class="btn btn-success btn-sm" onclick="exportCompareImage()" data-page-node-id="YRFt6wGcCdRMeKky7odiEv">&#128444; 导出图片</button>
+              <button class="btn btn-orange btn-sm" onclick="openCompareReport()">&#128196; 生成对比报告</button>
               <button class="btn btn-secondary btn-sm" onclick="saveCurrentAsProject()" data-page-node-id="Vj2OLO5FOvFjSFUPVNHNgH">&#128190; 保存为项目</button>
             </div>
           </div>
@@ -599,22 +600,56 @@ html,body{background:var(--canvas);color:var(--ink)}
       <div id="page-marketing" class="page hidden">
         <div class="card" style="margin-bottom:16px">
           <div class="card-body">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-              <div>
-                <div class="card-title">官网卖点 / 宣传话术分析</div>
-                <p style="font-size:12px;color:#6b7280;margin:6px 0 0">抓取官网详情页与规格，提取卖点话术、归一到本体字段，对比竞品的定位与卖点排序。</p>
+            <div class="card-title">官网 / 电商卖点分析</div>
+            <p style="font-size:12px;color:#6b7280;margin:6px 0 0">支持国内/海外官网、电商详情页（京东、天猫、Amazon 等）抓取；可从产品库勾选产品，也可直接粘贴链接或规格文本，由 AI 提取卖点与参数。</p>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:14px">
+              <!-- 左：从产品库选择 -->
+              <div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px">
+                <div class="form-label" style="margin-bottom:8px">① 从产品库选择产品</div>
+                <input class="form-input" id="mkProductSearch" placeholder="搜索品牌或型号，如 imou、Cue、Tapo" style="width:100%;margin-bottom:8px" oninput="renderMkPicker()">
+                <div style="display:flex;gap:6px;margin-bottom:8px">
+                  <button class="btn btn-ghost btn-sm" onclick="mkSelectVisible(true)">全选当前</button>
+                  <button class="btn btn-ghost btn-sm" onclick="mkSelectVisible(false)">清空选择</button>
+                  <span id="mkSelectedCount" style="font-size:12px;color:#6b7280;margin-left:auto;align-self:center">已选 0</span>
+                </div>
+                <div id="mkPickerList" style="max-height:220px;overflow:auto;border:1px solid #f3f4f6;border-radius:6px"></div>
               </div>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <select class="form-input" id="marketingCategory" style="width:auto" onchange="renderMarketing()"></select>
-                <select class="form-input" id="marketingScope" style="width:auto">
-                  <option value="project">当前项目产品</option>
-                  <option value="compare">当前对比产品</option>
-                  <option value="category">全品类（最多 20 款）</option>
-                </select>
-                <button class="btn btn-primary btn-sm" onclick="runMarketingAnalysis()">&#128640; 抓取并分析</button>
+
+              <!-- 右：链接 / 文本 AI 抓取 -->
+              <div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px">
+                <div class="form-label" style="margin-bottom:8px">② 粘贴链接或规格文本，AI 抓取</div>
+                <input class="form-input" id="mkLinkInput" placeholder="粘贴国内/海外官网或电商详情页 URL" style="width:100%;margin-bottom:6px">
+                <textarea class="discovery-textarea" id="mkTextInput" placeholder="或直接粘贴产品规格 / 卖点文本（可选）" style="min-height:56px;width:100%;margin-bottom:8px"></textarea>
+                <button class="btn btn-orange btn-sm" onclick="mkAiScrape()" style="width:100%">&#10024; AI 抓取卖点并加入分析</button>
+                <div id="mkScrapeStatus" style="font-size:12px;color:#6b7280;margin-top:8px;white-space:pre-wrap"></div>
               </div>
             </div>
-            <div id="marketingStatus" style="font-size:12px;color:#6b7280;margin-top:10px">选择范围后点击抓取；没有官网链接的产品会跳过，不会编造话术。</div>
+
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;border-top:1px solid #f3f4f6;padding-top:12px">
+              <select class="form-input" id="marketingCategory" style="width:auto" onchange="renderMarketing()"></select>
+              <select class="form-input" id="marketingScope" style="width:auto">
+                <option value="project">当前项目产品</option>
+                <option value="compare">当前对比产品</option>
+                <option value="category">全品类（最多 20 款）</option>
+                <option value="selected">已勾选产品</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="runMarketingAnalysis()">&#128640; 抓取并分析</button>
+              <button class="btn btn-secondary btn-sm" onclick="generateMarketingReport()">&#128196; 生成卖点报告</button>
+            </div>
+            <div id="marketingStatus" style="font-size:12px;color:#6b7280;margin-top:10px">选择范围后点击抓取；AI 抓取的产品会加入当前分析。</div>
+          </div>
+        </div>
+        <div id="marketingReportBox" class="card hidden" style="margin-bottom:16px">
+          <div class="card-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+              <div class="discovery-title">卖点分析报告</div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-secondary btn-sm" onclick="copyText(document.getElementById('marketingReportText').value)">&#128203; 复制</button>
+                <button class="btn btn-primary btn-sm" onclick="downloadTextFile('IMOU-Compass_卖点报告.txt', document.getElementById('marketingReportText').value)">&#128190; 下载</button>
+              </div>
+            </div>
+            <textarea id="marketingReportText" class="discovery-textarea" style="min-height:200px;width:100%" readonly></textarea>
           </div>
         </div>
         <div class="grid-4" style="margin-bottom:16px">
@@ -1040,10 +1075,26 @@ html,body{background:var(--canvas);color:var(--ink)}
       <div id="aiResult" style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:14px;font-size:13px;line-height:1.7;color:#334155;min-height:100px;white-space:pre-wrap" data-page-node-id="iErXgYbDJVpQ8roVTH0RJB">点击「开始分析」生成解读。</div>
       <div class="form-hint" id="aiFootnote" style="margin-top:10px" data-page-node-id="r7il2iP2QPhuOolQUPBNgE"></div>
     </div>
-    <div class="modal-footer" data-page-node-id="62vzr9eKHskC07mg4lUNY2">
+      <div class="modal-footer" data-page-node-id="62vzr9eKHskC07mg4lUNY2">
       <button class="btn btn-secondary" onclick="hideModal('ai')" data-page-node-id="ZMiQwrx0tkZtHUOEUYEv1g">关闭</button>
       <button class="btn btn-primary" id="aiRunBtn" onclick="runAiAnalysis()" data-page-node-id="H6X28ifGqfQDzjWKIGTN9g">开始分析</button>
     </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-compareReport">
+  <div class="modal" style="width:760px">
+    <div class="modal-header"><div class="modal-title">&#128196; 产品对比报告</div><button class="modal-close" onclick="hideModal('compareReport')">&#215;</button></div>
+    <div class="modal-body">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn btn-secondary btn-sm" onclick="copyText(document.getElementById('compareReportText').value)">&#128203; 复制报告</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadTextFile('IMOU-Compass_对比报告_' + todayStr() + '.md', document.getElementById('compareReportText').value, 'text/markdown')">&#128190; 下载 Markdown</button>
+        <button class="btn btn-secondary btn-sm" onclick="downloadTextFile('IMOU-Compass_对比报告_' + todayStr() + '.html', buildCompareReportHtml(), 'text/html')">&#128190; 下载 HTML</button>
+        <button class="btn btn-orange btn-sm" onclick="enhanceCompareReportAi()">&#10024; AI 润色解读</button>
+      </div>
+      <textarea id="compareReportText" class="discovery-textarea" style="min-height:360px;width:100%;font-family:monospace;font-size:12px"></textarea>
+      <div id="compareReportHint" style="font-size:12px;color:#6b7280;margin-top:8px"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="hideModal('compareReport')">关闭</button></div>
   </div>
 </div>
 
@@ -4581,6 +4632,119 @@ function parsePageDoc(html, url) {
 
 // ===== 官网卖点 / 宣传话术分析 =====
 let marketingState = { analyzed: [], specFilled: 0, focus: '' };
+let mkSelectedIds = new Set();
+let mkScrapedProducts = []; // 通过 AI 链接抓取临时得到的产品/卖点
+
+function copyText(text) {
+  const done = () => showToast('已复制到剪贴板');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { showToast('复制失败，请手动选择文本'); }
+  ta.remove();
+}
+function downloadTextFile(name, text, mime) {
+  const blob = new Blob([text], { type: (mime || 'text/plain') + ';charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('已下载：' + name);
+}
+
+function mkFilteredProducts() {
+  const q = String((document.getElementById('mkProductSearch') || {}).value || '').toLowerCase().trim();
+  return products.filter(p => !q || (String(p.brand || '') + ' ' + String(p.model || '')).toLowerCase().includes(q));
+}
+function renderMkPicker() {
+  const box = document.getElementById('mkPickerList');
+  if (!box) return;
+  const list = mkFilteredProducts().slice(0, 60);
+  box.innerHTML = list.length ? list.map(p => {
+    const checked = mkSelectedIds.has(p.id) ? 'checked' : '';
+    return '<label style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid #f9fafb;font-size:12px;cursor:pointer">'
+      + '<input type="checkbox" ' + checked + ' onchange="mkToggleSelect(\'' + escapeHtml(p.id) + '\',this.checked)">'
+      + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(p.brand + ' ' + p.model) + '</span>'
+      + '<span style="color:#9ca3af;font-size:11px">' + escapeHtml(p.category || '') + '</span></label>';
+  }).join('') : '<div style="padding:16px;text-align:center;color:#9ca3af;font-size:12px">没有匹配的产品</div>';
+  const cnt = document.getElementById('mkSelectedCount');
+  if (cnt) cnt.textContent = '已选 ' + mkSelectedIds.size;
+}
+function mkToggleSelect(id, on) { if (on) mkSelectedIds.add(id); else mkSelectedIds.delete(id); renderMkPicker(); }
+function mkSelectVisible(on) { mkFilteredProducts().slice(0, 60).forEach(p => { if (on) mkSelectedIds.add(p.id); else mkSelectedIds.delete(p.id); }); renderMkPicker(); }
+
+// 统一调用后端 AI 抓取（URL 或规格文本）
+async function aiScrape(url, text, mode) {
+  const d = await api('/api/ai-scrape', {
+    method: 'POST',
+    body: { url: url || '', text: text || '', mode: mode || 'specs' }
+  });
+  return d;
+}
+async function mkAiScrape() {
+  const url = (document.getElementById('mkLinkInput') || {}).value.trim() || '';
+  const text = (document.getElementById('mkTextInput') || {}).value.trim() || '';
+  const status = document.getElementById('mkScrapeStatus');
+  if (!url && !text) { showToast('请粘贴链接或规格文本'); return; }
+  status.textContent = 'AI 正在抓取并提取卖点，请稍候（10–30 秒）…';
+  try {
+    const d = await aiScrape(url, text, 'marketing');
+    const data = d.data || {};
+    const brand = data.brand || inferBrand(url || text) || 'AI抓取';
+    const model = data.model || (url ? (url.split('/').filter(Boolean).pop() || '产品').slice(0, 40) : '产品');
+    let p = products.find(x => String(x.brand).toLowerCase() === String(brand).toLowerCase() && String(x.model).toLowerCase() === String(model).toLowerCase());
+    if (!p) {
+      p = { id: uuid(), brand, model, category: data.category || '未分类', officialUrl: url, params: {}, raw_params: {}, type: 'competitor', tag: 'competitor', sourceLabel: 'AI 链接抓取' };
+      const up = upsertProduct(p);
+      p = (up && up.product) || p;
+      saveProducts();
+      renderProducts(); renderCompareTable(); renderDashboard();
+    }
+    if (data.params && Object.keys(data.params).length) {
+      p.params = Object.assign({}, p.params, data.params);
+      saveProducts();
+    }
+    p.sellingPoints = (data.sellingPoints || []).map(x => Object.assign({}, { text: x, source: 'AI抓取', field: classifySellingPoint(x) }));
+    p.marketingTitle = data.title || '';
+    p.marketingUrl = url;
+    p.marketingSource = 'AI抓取';
+    p.marketingAnalyzedAt = new Date().toISOString();
+    mkSelectedIds.add(p.id);
+    const idx = marketingState.analyzed.findIndex(x => x.id === p.id);
+    if (idx >= 0) marketingState.analyzed[idx] = p; else marketingState.analyzed.push(p);
+    renderMkPicker();
+    renderMarketing();
+    status.textContent = '已抓取：' + brand + ' ' + model + '（' + (p.sellingPoints.length) + ' 条卖点，' + Object.keys(data.params || {}).length + ' 项参数）'
+      + (d.fetchOk === false ? '\n提示：网页直连受限，AI 依据标题/文本提取，建议补充规格文本。' : '');
+    showToast('AI 抓取完成，已加入分析');
+  } catch (e) {
+    status.textContent = 'AI 抓取失败：' + (e && e.message ? e.message : e);
+    showToast('AI 抓取失败，请检查后端与 Key');
+  }
+}
+function generateMarketingReport() {
+  const list = marketingState.analyzed.filter(p => (p.sellingPoints || []).length);
+  if (!list.length) { showToast('请先分析产品'); return; }
+  const lines = ['IMOU-Compass 卖点分析报告', '生成时间：' + new Date().toLocaleString('zh-CN'), '产品数：' + list.length, ''];
+  const byField = {};
+  list.forEach(p => p.sellingPoints.forEach(x => { byField[x.field] = (byField[x.field] || 0) + 1; }));
+  lines.push('一、卖点热度排行');
+  Object.keys(byField).sort((a, b) => byField[b] - byField[a]).forEach(f => lines.push('  ' + f + '：' + byField[f]));
+  lines.push('', '二、各产品卖点');
+  list.forEach(p => {
+    lines.push('', '【' + (p.brand + ' ' + p.model) + '】' + (p.marketingUrl ? '  ' + p.marketingUrl : ''));
+    p.sellingPoints.forEach(x => lines.push('  - [' + x.field + '] ' + x.text));
+  });
+  const text = lines.join('\n');
+  document.getElementById('marketingReportText').value = text;
+  document.getElementById('marketingReportBox').classList.remove('hidden');
+  showToast('报告已生成');
+}
 function marketingProducts() {
   const scope = (document.getElementById('marketingScope') || {}).value || 'project';
   const cat = (document.getElementById('marketingCategory') || {}).value || '';
@@ -4589,6 +4753,8 @@ function marketingProducts() {
     list = (compareProducts || []).slice();
   } else if (scope === 'category') {
     list = products.filter(p => !cat || String(p.category || '').trim() === cat);
+  } else if (scope === 'selected') {
+    list = products.filter(p => mkSelectedIds.has(p.id));
   } else {
     const proj = projects.find(p => p.id === currentProjectId);
     list = proj ? (proj.compareProducts || []).map(x => products.find(p => p.id === x.id)
@@ -4661,11 +4827,25 @@ async function runMarketingAnalysis() {
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
     status.textContent = '正在分析 ' + (i + 1) + '/' + list.length + '：' + p.brand + ' ' + p.model;
-    let html = null;
+    let html = null, aiData = null;
     if (p.officialUrl && /^https?:\/\//i.test(p.officialUrl)) {
-      try { html = await fetchPageHtml(p.officialUrl); } catch (e) { html = null; }
+      // 优先用后端 AI 抓取（国内/海外官网、电商详情页，绕过跨域）
+      if (apiOnline) {
+        try { const d = await aiScrape(p.officialUrl, '', 'marketing'); aiData = d.data || null; } catch (e) { aiData = null; }
+      }
+      if (!aiData) {
+        try { html = await fetchPageHtml(p.officialUrl); } catch (e) { html = null; }
+      }
     }
-    if (html) {
+    if (aiData && ((aiData.sellingPoints || []).length || Object.keys(aiData.params || {}).length)) {
+      const before = meaningfulParamCount(p);
+      if (aiData.params && Object.keys(aiData.params).length) applyParsedToProduct(p, { specs: aiData.params });
+      marketingState.specFilled += Math.max(0, meaningfulParamCount(p) - before);
+      p.sellingPoints = (aiData.sellingPoints || []).map(x => Object.assign({}, { text: x, source: 'AI抓取', field: classifySellingPoint(x) }));
+      p.marketingTitle = aiData.title || '';
+      p.marketingUrl = p.officialUrl;
+      fromWeb++;
+    } else if (html) {
       const parsed = parsedFromHtml(html, p.officialUrl) || {};
       const before = meaningfulParamCount(p);
       applyParsedToProduct(p, parsed);
@@ -4681,7 +4861,7 @@ async function runMarketingAnalysis() {
       fromSpec++;
     }
     p.marketingAnalyzedAt = new Date().toISOString();
-    p.marketingSource = html ? '官网' : '本地规格';
+    p.marketingSource = (aiData || html) ? 'AI/官网' : '本地规格';
     marketingState.analyzed.push(p);
   }
   saveProducts();
@@ -5437,14 +5617,17 @@ function generateAdvantageSummary() {
 // ===== AI 智能分析 =====
 function collectAiContext() {
   const own = compareProducts.find(p => p.id === ownProductId) || null;
-  const productsData = compareProducts.map(p => ({
-    brand: p.brand || '',
-    model: p.model || '',
-    isOwn: own ? p.id === own.id : false,
-    source: p.sourceLabel || '内置示例库',
-    updatedAt: p.updatedAt || '',
-    params: Object.assign({}, p.params || {})
-  }));
+  const fields = (compareFields || []).slice();
+  const productsData = compareProducts.map(p => {
+    const slim = {};
+    fields.forEach(f => { const v = getParam(p, f); if (v && v !== '-') slim[f] = v; });
+    return {
+      brand: p.brand || '',
+      model: p.model || '',
+      isOwn: own ? p.id === own.id : false,
+      params: slim
+    };
+  });
   return {
     category: (templates[currentTemplateIdx] && templates[currentTemplateIdx].name) || '产品',
     fields: compareFields.slice(),
@@ -5547,10 +5730,10 @@ async function runAiAnalysis() {
   if (btn) { btn.disabled = true; btn.textContent = '分析中…'; }
   if (res) res.textContent = '正在请求 AI 服务，通常需要 10–30 秒，请稍候…';
   const tick = setInterval(() => {
-    if (res) res.textContent = 'AI 正在分析对比表，模型响应较慢，请稍候…（最长等待 60 秒）';
+    if (res) res.textContent = 'AI 正在分析对比表，模型响应较慢，请稍候…（最长等待 90 秒）';
   }, 12000);
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60000);
+  const timer = setTimeout(() => ctrl.abort(), 90000);
   try {
     const d = await api('/api/analyze', {
       method: 'POST',
@@ -5562,7 +5745,7 @@ async function runAiAnalysis() {
     const tag = d.mode === 'model' ? '【AI 模型 · ' + (d.model || '') + '】\n\n' : '';
     if (res) res.textContent = tag + String(text);
   } catch (e) {
-    const reason = (e && e.name === 'AbortError') ? 'AI 响应超时（超过 60 秒）' : ('AI 服务调用失败：' + (e && e.message ? e.message : e));
+    const reason = (e && e.name === 'AbortError') ? 'AI 响应超时（超过 90 秒）' : ('AI 服务调用失败：' + (e && e.message ? e.message : e));
     if (res) res.textContent = reason + '\n\n已切换为本地摘要：\n\n' + buildLocalSummary(ctx, question);
   } finally {
     clearInterval(tick);
@@ -6169,6 +6352,77 @@ function updateQuickExportLabel() {
   const el = document.getElementById('quickExportLabel');
   if (el) el.textContent = ({ excel: 'Excel', pdf: 'PDF', pptx: 'PPTX', png: '图片' })[appSettings.defaultExport] || 'Excel';
 }
+function buildCompareReportText() {
+  const cols = orderedCompareProducts();
+  const fields = compareFields.filter(f => showEmptyCompareFields || cols.some(p => !!getParam(p, f).trim()));
+  const lines = [];
+  lines.push('# ' + (templates[currentTemplateIdx] ? templates[currentTemplateIdx].name : '产品') + ' 对比报告');
+  lines.push('');
+  lines.push('生成时间：' + new Date().toLocaleString('zh-CN'));
+  lines.push('对比产品：' + cols.length + ' 款');
+  if (currentProjectId) { const pr = projects.find(x => x.id === currentProjectId); if (pr) lines.push('所属项目：' + pr.name); }
+  lines.push('');
+  lines.push('## 一、对比产品');
+  cols.forEach((p, i) => lines.push((i + 1) + '. ' + p.brand + ' ' + p.model + (p.id === ownProductId ? '（本品）' : '') + (p.category ? ' · ' + p.category : '') + (p.officialUrl ? ' · ' + p.officialUrl : '')));
+  lines.push('');
+  lines.push('## 二、参数对比表');
+  lines.push('| 参数 | ' + cols.map(p => (p.brand + ' ' + p.model).replace(/\|/g, '｜')).join(' | ') + ' |');
+  lines.push('| --- | ' + cols.map(() => '---').join(' | ') + ' |');
+  fields.forEach(f => {
+    const vals = cols.map(p => { const v = getParam(p, f).trim(); return (v && v !== '-' ? v : '—').replace(/\|/g, '｜').replace(/\n/g, ' '); });
+    lines.push('| ' + f.replace(/\|/g, '｜') + ' | ' + vals.join(' | ') + ' |');
+  });
+  lines.push('');
+  lines.push('## 三、差异项汇总');
+  const norm = v => String(v || '').trim().toLowerCase().replace(/\s+/g, '').replace(/×/g, 'x');
+  const diffs = fields.filter(f => {
+    const vs = cols.map(p => getParam(p, f).trim()).filter(v => v && v !== '-').map(norm);
+    return vs.length >= 2 && new Set(vs).size > 1;
+  });
+  if (diffs.length) diffs.forEach(f => lines.push('- ' + f + '：' + cols.map(p => (p.brand + ' ' + p.model + '=' + (getParam(p, f) || '—'))).join('；')));
+  else lines.push('- 暂无明显差异');
+  return lines.join('\n');
+}
+function buildCompareReportHtml() {
+  const cols = orderedCompareProducts();
+  const fields = compareFields.filter(f => showEmptyCompareFields || cols.some(p => !!getParam(p, f).trim()));
+  const esc = escapeHtml;
+  const head = '<tr><th>参数</th>' + cols.map(p => '<th>' + esc(p.brand + ' ' + p.model) + (p.id === ownProductId ? '（本品）' : '') + '</th>').join('') + '</tr>';
+  const body = fields.map(f => '<tr><th>' + esc(f) + '</th>' + cols.map(p => '<td>' + esc(getParam(p, f) || '—') + '</td>').join('') + '</tr>').join('');
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>IMOU-Compass 对比报告</title><style>body{margin:0;background:#f6f7f9;color:#111827;font-family:-apple-system,"Microsoft YaHei",sans-serif}'
+    + '.wrap{max-width:1200px;margin:0 auto;padding:32px 20px}h1{font-size:22px;margin:0 0 6px}.meta{color:#64748b;font-size:12px;margin-bottom:20px}'
+    + 'table{width:100%;border-collapse:collapse;background:#fff;font-size:12px}th,td{border:1px solid #e5e7eb;padding:8px 10px;text-align:left}'
+    + 'thead th{background:#f1f5f9}tbody th{background:#fafafa;white-space:nowrap}footer{color:#94a3b8;font-size:11px;text-align:center;margin-top:20px}</style></head><body><div class="wrap">'
+    + '<h1>' + esc(templates[currentTemplateIdx] ? templates[currentTemplateIdx].name : '产品') + ' 对比报告</h1>'
+    + '<p class="meta">生成时间：' + esc(new Date().toLocaleString('zh-CN')) + ' · 共 ' + cols.length + ' 款产品</p>'
+    + '<div style="overflow-x:auto"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
+    + '<footer>由 IMOU-Compass 生成</footer></div></body></html>';
+}
+function openCompareReport() {
+  if (!orderedCompareProducts().length) { showToast('请先添加对比产品'); return; }
+  document.getElementById('compareReportText').value = buildCompareReportText();
+  document.getElementById('compareReportHint').textContent = '可直接复制或下载；也可点「AI 润色解读」生成文字结论（需后端配置 Key）。';
+  showModal('compareReport');
+}
+async function enhanceCompareReportAi() {
+  const box = document.getElementById('compareReportText');
+  const hint = document.getElementById('compareReportHint');
+  if (!apiOnline) { showToast('后端未连接，无法 AI 润色'); return; }
+  hint.textContent = 'AI 正在生成解读，请稍候（10–30 秒）…';
+  try {
+    const d = await api('/api/analyze', {
+      method: 'POST',
+      body: { question: '请基于以下对比表，写一段简洁的选购建议与核心差异总结（300字以内，分点列出）：', model: 'deepseek-flash', context: collectAiContext() }
+    });
+    box.value = buildCompareReportText() + '\n\n## 四、AI 解读（' + (d.model || 'deepseek') + '）\n\n' + (d.text || '');
+    hint.textContent = '已追加 AI 解读，可复制或下载。';
+    showToast('AI 解读已生成');
+  } catch (e) {
+    hint.textContent = 'AI 解读失败：' + (e && e.message ? e.message : e);
+    showToast('AI 润色失败，报告正文仍可下载');
+  }
+}
 function exportExcel() {
   if (typeof XLSX === 'undefined') { showToast('Excel 库未加载，请检查网络'); return; }
   const cols = orderedCompareProducts();
@@ -6714,15 +6968,28 @@ async function quickScrapeProduct() {
     showToast('未定位到官网页面，请改用完整 URL');
     return;
   }
-  status.textContent = '正在抓取并解析参数：' + url;
-  const html = await fetchPageHtml(url);
-  if (!html) {
-    status.textContent = '官网抓取受限：' + (lastPageFetch.error || '无规格表或被拦截') + '。可改用完整 URL 或复制规格文本入库。';
-    showToast('官网抓取失败，未生成模拟数据');
-    return;
+  status.textContent = 'AI 正在抓取并解析规格，请稍候（10–30 秒）…';
+  let aiData = null, parsed = {};
+  if (apiOnline) {
+    try {
+      const d = await aiScrape(url, '', 'specs');
+      aiData = d.data || null;
+      if (d.fetchOk === false) status.textContent = '网页直连受限，AI 正依据标题/文本提取…';
+    } catch (e) { aiData = null; }
   }
-  const parsed = parsedFromHtml(html, url) || {};
-  let model = (guess && guess.fromLibrary && guess.model) || parsed.model || '';
+  if (!aiData) {
+    const html = await fetchPageHtml(url);
+    if (!html) {
+      status.textContent = '抓取受限：' + (lastPageFetch.error || '无规格表或被拦截') + '。请确认后端已启动并配置 Key，或直接粘贴规格文本。';
+      showToast('抓取失败，请检查后端与 Key');
+      return;
+    }
+    parsed = parsedFromHtml(html, url) || {};
+    status.textContent = '规则解析到 ' + Object.keys(parsed.params || {}).length + ' 项，正在用 AI 补充…';
+    const aiParams = await aiExtractSpecs(html, url, '', '');
+    if (aiParams) aiData = { params: aiParams, brand: parsed.brand, model: parsed.model, category: parsed.category, image: parsed.image };
+  }
+  let model = (guess && guess.fromLibrary && guess.model) || (aiData && aiData.model) || parsed.model || '';
   if (!model) {
     try {
       const parts = new URL(url).pathname.split('/').filter(Boolean);
@@ -6730,24 +6997,15 @@ async function quickScrapeProduct() {
       if (last && !/\.(html?|php|aspx)$/i.test(last)) model = last.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 40);
     } catch (e) {}
   }
-  const brand = (guess && guess.brand) || parsed.brand || inferBrand(raw) || inferBrand(parsed.title || raw);
-  const category = (guess && guess.category && guess.category !== '未分类') ? guess.category : (parsed.category || inferCategory(raw + ' ' + (parsed.title || '')));
-  let params = parsed.params || {};
-  let aiUsed = false;
-  if (Object.keys(params).length < 5) {
-    status.textContent = '规则解析到 ' + Object.keys(params).length + ' 项，正在用 AI 补充提取规格…';
-    const aiParams = await aiExtractSpecs(html, url, brand, model);
-    if (aiParams) {
-      params = Object.assign({}, aiParams, params);
-      aiUsed = true;
-    }
-  }
-  quickScrapedProduct = { brand, model: model || raw.slice(0, 40), category: category || '未分类', url, params, raw_params: params, image: parsed.image || '' };
+  const brand = (guess && guess.brand) || (aiData && aiData.brand) || parsed.brand || inferBrand(raw) || inferBrand((aiData && aiData.title) || raw);
+  const category = (guess && guess.category && guess.category !== '未分类') ? guess.category : ((aiData && aiData.category) || parsed.category || inferCategory(raw + ' ' + ((aiData && aiData.title) || '')));
+  let params = Object.assign({}, (aiData && aiData.params) || {}, parsed.params || {});
+  quickScrapedProduct = { brand, model: model || raw.slice(0, 40), category: category || '未分类', url, params, raw_params: params, image: (aiData && aiData.image) || parsed.image || '' };
   document.getElementById('qsBrand').value = brand;
   document.getElementById('qsModel').value = quickScrapedProduct.model;
   document.getElementById('qsCategory').value = quickScrapedProduct.category;
   document.getElementById('qsUrl').value = url;
-  document.getElementById('qsParamsSummary').textContent = (aiUsed ? 'AI 辅助解析' : '内嵌解析') + '到 ' + Object.keys(params).length + ' 项参数' + (parsed.image ? '，并识别到产品图' : '');
+  document.getElementById('qsParamsSummary').textContent = 'AI 解析到 ' + Object.keys(params).length + ' 项参数' + (quickScrapedProduct.image ? '，并识别到产品图' : '');
   status.textContent = '已填入，请确认后入库：';
   fields.style.display = 'block';
 }

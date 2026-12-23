@@ -252,6 +252,16 @@ body.dark-theme .compare-lens{background:#0f172a;border-bottom-color:#334155}
 body.dark-theme .compare-hint{color:#94a3b8}
 .compare-cat td{background:#f1f5f9;color:#334155;font-size:12px;font-weight:700;letter-spacing:.06em;padding:8px 12px}
 body.dark-theme .compare-cat td{background:#1e293b;color:#cbd5e1}
+.cell-diff{background:#fff7ed;box-shadow:inset 3px 0 0 #f97316}
+body.dark-theme .cell-diff{background:#3b2616;box-shadow:inset 3px 0 0 #fb923c}
+.td-own.cell-diff{background:#fff1e6}
+body.dark-theme .td-own.cell-diff{background:#3f2b1d}
+.diff-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600;background:#ffedd5;color:#c2410c;vertical-align:middle}
+body.dark-theme .diff-badge{background:#7c2d12;color:#fed7aa}
+.compare-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px;background:#fafafa;border-bottom:1px solid #f3f4f6}
+body.dark-theme .compare-toolbar{background:#0f172a;border-bottom-color:#334155}
+.compare-toolbar .toolbar-toggle{font-size:12px;color:#475569;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+body.dark-theme .compare-toolbar .toolbar-toggle{color:#cbd5e1}
 /* UI polish: readable labels, visible keyboard focus, calm motion */
 .stat-label,.form-label{font-size:13px}
 .section-title{font-size:14px}
@@ -507,6 +517,11 @@ html,body{background:var(--canvas);color:var(--ink)}
             <div data-page-node-id="KUGVxv2EnOgQ0t73NFnvns">
               <button class="btn btn-primary btn-sm" onclick="openAiAnalysis()" data-page-node-id="AaTM7Tz0atFscew1c6iDEg">&#10024; AI 智能分析</button>
             </div>
+          </div>
+          <div class="compare-toolbar" id="compare-toolbar">
+            <label class="toolbar-toggle"><input type="checkbox" id="chkOnlyDiff" onchange="toggleOnlyDiffFields(this.checked)"> 仅看有差异的参数</label>
+            <label class="toolbar-toggle"><input type="checkbox" id="chkShowEmpty" onchange="toggleEmptyCompareFields(this.checked)"> 显示全空参数</label>
+            <span class="compare-hint" id="compare-diff-hint" style="margin-left:auto"></span>
           </div>
           <div class="card-body" style="padding:0" data-page-node-id="gKJJa8yNABsTnAwVNYKQIc">
             <div class="table-wrap" data-page-node-id="L9EjNw7AfbJghA3TbROyag">
@@ -1208,8 +1223,14 @@ async function finishBoot() {
       applyTheme();
     }
   } catch (e) {}
+  restoreCompareProducts();
+  if (savedCompare && savedCompare.showEmptyCompareFields) showEmptyCompareFields = true;
   renderProducts(); renderCompareTable(); renderDashboard(); renderTemplateList();
   updateSharedSyncBadge(apiOnline ? ('已连接 · ' + products.length + ' 台') : '后端未连接');
+  const restorePage = savedCompare && savedCompare.currentPage;
+  if (restorePage && ['dashboard','templates','products','projects','align','discovery','compare','marketing','sandbox','export'].indexOf(restorePage) >= 0 && restorePage !== currentPage) {
+    switchPage(restorePage);
+  }
 }
 
 // 产品库变动后防抖同步到后端。启动期间（booting）跳过，
@@ -1458,8 +1479,36 @@ async function fetchViaLocal(url) {
   }
 }
 
+async function fetchViaBackend(url) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const res = await fetch('/api/scrape', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+      signal: ctrl.signal,
+      cache: 'no-store'
+    });
+    const data = await res.json();
+    if (data && data.ok && data.html && String(data.html).length > 40) {
+      lastPageFetch.error = '';
+      lastPageFetch.via = 'backend';
+      return data.html;
+    }
+    lastPageFetch.error = (data && data.error) || ('后端抓取 HTTP ' + res.status);
+    return null;
+  } finally { clearTimeout(t); }
+}
+
 async function fetchPageHtml(url) {
   lastPageFetch = { source: '', error: '' };
+  if (apiOnline) {
+    try {
+      const html = await fetchViaBackend(url);
+      if (html) { lastPageFetch.source = 'backend'; return html; }
+    } catch (e) { /* fall through to local/proxy */ }
+  }
   if (!localFetchReady) await probeLocalFetch();
   if (localFetchReady) {
     try {
@@ -2135,7 +2184,7 @@ function upsertProduct(prod, opts) {
       if (!exist.officialUrl && prod.officialUrl) exist.officialUrl = prod.officialUrl;
       if (applyCatalogImage(exist, prod.image)) { /* keep official file image */ }
       if ((!exist.category || exist.category === '未分类') && prod.category) exist.category = prod.category;
-      if (prod.type === 'own') exist.type = 'own';
+      if (prod.type === 'own' || isOwnBrand(prod)) exist.type = 'own';
       markProductCompleteness(exist);
       stampProduct(exist, srcLabel);
       return { product: exist, merged: true };
@@ -2677,7 +2726,8 @@ if (projects.length) putKv('projects', serializeProjectsForStore()).catch(() => 
 products.forEach(p => { normalizeProductParams(p); markProductCompleteness(p); });
 
 let compareFields, compareProducts, currentProjectId, ownProductId, displayUnit, unitFieldName, compareLensCustom;
-let showEmptyCompareFields = false;
+let showEmptyCompareFields = !!(savedCompare && savedCompare.showEmptyCompareFields);
+let showOnlyDiffFields = false;
 displayUnit = (savedCompare && savedCompare.displayUnit) || '原文';
 unitFieldName = (savedCompare && savedCompare.unitFieldName) || '像素';
 compareLensCustom = !!(savedCompare && savedCompare.compareLensCustom);
@@ -2843,7 +2893,7 @@ async function mergeFileCatalog() {
         image: p.image || '',
         params: p.params || {},
         raw_params: p.raw_params || p.params || {},
-        type: p.type || 'competitor',
+        type: (p.type === 'own' || isOwnBrand(p)) ? 'own' : (p.type || 'competitor'),
         tag: p.tag || 'competitor'
       }, { overwriteRaw: !(existLocal && existLocal.userContributed) });
       if (up && up.product) {
@@ -2886,7 +2936,7 @@ function slimSharedProduct(p) {
     image: shareableImage(p.image),
     params: Object.assign({}, p.params || {}),
     raw_params: Object.assign({}, p.raw_params || p.params || {}),
-    type: p.type || 'competitor',
+    type: (p.type === 'own' || isOwnBrand(p)) ? 'own' : (p.type || 'competitor'),
     tag: p.tag || 'competitor',
     userContributed: true,
     sharedAt: p.sharedAt || new Date().toISOString()
@@ -2918,7 +2968,7 @@ function mergeSharedProductList(list, opts) {
       image: shareableImage(p.image),
       params: p.params || {},
       raw_params: p.raw_params || p.params || {},
-      type: p.type || 'competitor',
+      type: (p.type === 'own' || isOwnBrand(p)) ? 'own' : (p.type || 'competitor'),
       tag: p.tag || 'competitor',
       userContributed: true,
       sharedAt: p.sharedAt || ''
@@ -3043,7 +3093,7 @@ function saveProducts() {
 }
 function slimProjectProduct(cp) {
   if (!cp) return null;
-  return { id: cp.id, brand: cp.brand || '', model: cp.model || '', type: cp.type || 'competitor', tag: cp.tag || '' };
+  return { id: cp.id, brand: cp.brand || '', model: cp.model || '', type: (cp.type === 'own' || isOwnBrand(cp)) ? 'own' : 'competitor', tag: cp.tag || '' };
 }
 function serializeProjectsForStore() {
   return projects.map(proj => Object.assign({}, proj, {
@@ -3136,8 +3186,31 @@ function saveCompareState() {
     sandboxXCustom,
     sandboxYCustom,
     sandboxQuadrantEnabled,
-    sandboxManualPos
+    sandboxManualPos,
+    currentPage,
+    showEmptyCompareFields,
+    currentTemplateIdx
   });
+}
+// 数据（IndexedDB/后端）异步就绪后，按保存的 compareProductIds 重建对比表引用
+function restoreCompareProducts() {
+  if (!savedCompare || !Array.isArray(savedCompare.compareProductIds) || !savedCompare.compareProductIds.length) return;
+  const ids = savedCompare.compareProductIds;
+  const found = ids.map(id => products.find(p => p.id === id)).filter(Boolean);
+  if (!found.length) {
+    // 兜底：按 skuKey 还原
+    const bySku = new Map(products.map(p => [skuKey(p.brand, p.model), p]));
+    ids.forEach(id => {
+      const hit = products.find(p => p.id === id);
+      if (!hit) {
+        const ref = (projects.flatMap(pr => pr.compareProducts || []).find(c => c && c.id === id));
+        if (ref) { const m = bySku.get(skuKey(ref.brand, ref.model)); if (m) found.push(m); }
+      }
+    });
+  }
+  if (found.length) compareProducts = found;
+  if (savedCompare.ownProductId && !compareProducts.find(p => p.id === savedCompare.ownProductId)) ownProductId = null;
+  else if (savedCompare.ownProductId) ownProductId = savedCompare.ownProductId;
 }
 function saveAllState() {
   saveTemplates();
@@ -3414,6 +3487,7 @@ function switchPage(page) {
   if (page === 'export') renderExportHistory();
   if (page === 'marketing') renderMarketing();
   if (page === 'discovery') renderDiscovery();
+  try { saveCompareState(); } catch (e) {}
 }
 
 // ===== Toast =====
@@ -4564,32 +4638,54 @@ function classifySellingPoint(text) {
   const hit = Object.keys(FEATURE_KEYWORDS).find(feat => FEATURE_KEYWORDS[feat].some(w => n.includes(w)));
   return hit || '其他';
 }
+// 无官网/抓取受限时，基于产品已录入规格提炼卖点，避免全部跳过
+function sellingPointsFromSpecs(p) {
+  const out = [];
+  Object.entries(p.params || {}).forEach(([k, v]) => {
+    const val = String(v || '').trim();
+    if (!val || val === '-' || val === '待补全') return;
+    const text = k + '：' + val;
+    if (text.length < 6 || text.length > 160) return;
+    out.push({ text, source: '规格', field: classifySellingPoint(text) });
+  });
+  const seen = {};
+  return out.filter(x => { const k = normFieldKey(x.text); if (!k || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 30);
+}
 async function runMarketingAnalysis() {
   const status = document.getElementById('marketingStatus');
   const list = marketingProducts();
   if (!list.length) { showToast('请先选择产品或项目'); return; }
   marketingState = { analyzed: [], specFilled: 0, focus: '' };
-  let skipped = 0;
+  let fromWeb = 0, fromSpec = 0;
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
-    if (!p.officialUrl || !/^https?:\/\//i.test(p.officialUrl)) { skipped++; continue; }
-    status.textContent = '正在抓取详情页 ' + (i + 1) + '/' + list.length + '：' + p.brand + ' ' + p.model;
+    status.textContent = '正在分析 ' + (i + 1) + '/' + list.length + '：' + p.brand + ' ' + p.model;
     let html = null;
-    try { html = await fetchPageHtml(p.officialUrl); } catch (e) { html = null; }
-    if (!html) { skipped++; continue; }
-    const parsed = parsedFromHtml(html, p.officialUrl) || {};
-    const before = meaningfulParamCount(p);
-    applyParsedToProduct(p, parsed);
-    marketingState.specFilled += Math.max(0, meaningfulParamCount(p) - before);
-    p.sellingPoints = extractSellingPoints(html).map(x => Object.assign({}, x, { field: classifySellingPoint(x.text) }));
-    p.marketingTitle = parsed.title || '';
-    p.marketingUrl = p.officialUrl;
+    if (p.officialUrl && /^https?:\/\//i.test(p.officialUrl)) {
+      try { html = await fetchPageHtml(p.officialUrl); } catch (e) { html = null; }
+    }
+    if (html) {
+      const parsed = parsedFromHtml(html, p.officialUrl) || {};
+      const before = meaningfulParamCount(p);
+      applyParsedToProduct(p, parsed);
+      marketingState.specFilled += Math.max(0, meaningfulParamCount(p) - before);
+      p.sellingPoints = extractSellingPoints(html).map(x => Object.assign({}, x, { field: classifySellingPoint(x.text) }));
+      p.marketingTitle = parsed.title || '';
+      p.marketingUrl = p.officialUrl;
+      fromWeb++;
+    } else {
+      p.sellingPoints = sellingPointsFromSpecs(p);
+      p.marketingTitle = p.marketingTitle || (p.brand + ' ' + p.model);
+      p.marketingUrl = p.officialUrl || '';
+      fromSpec++;
+    }
     p.marketingAnalyzedAt = new Date().toISOString();
+    p.marketingSource = html ? '官网' : '本地规格';
     marketingState.analyzed.push(p);
   }
   saveProducts();
-  status.textContent = '分析完成：' + marketingState.analyzed.length + ' 款产品，补齐 ' + marketingState.specFilled
-    + ' 项规格，跳过 ' + skipped + ' 款（无官网链接或抓取受限）';
+  status.textContent = '分析完成：' + marketingState.analyzed.length + ' 款产品（官网 ' + fromWeb + ' / 本地规格 ' + fromSpec
+    + '），补齐 ' + marketingState.specFilled + ' 项规格';
   renderMarketing();
   showToast('卖点分析完成，共 ' + marketingState.analyzed.length + ' 款');
 }
@@ -5484,7 +5580,14 @@ function renderCompareTable() {
   const cols = orderedCompareProducts();
   const fieldHasValue = f => cols.some(p => !!getParam(p, f).trim());
   const emptyFields = compareFields.filter(f => !fieldHasValue(f));
-  const visibleFields = showEmptyCompareFields ? compareFields : compareFields.filter(fieldHasValue);
+  const normVal = v => String(v || '').trim().toLowerCase().replace(/\s+/g, '').replace(/×/g, 'x');
+  const fieldDiffValues = f => {
+    const vals = cols.map(p => getParam(p, f).trim()).filter(v => v && v !== '-').map(normVal);
+    return vals.length >= 2 && new Set(vals).size > 1;
+  };
+  const diffFields = compareFields.filter(fieldDiffValues);
+  let visibleFields = showEmptyCompareFields ? compareFields.slice() : compareFields.filter(fieldHasValue);
+  if (showOnlyDiffFields) visibleFields = visibleFields.filter(fieldDiffValues);
 
   if (cols.length === 0) {
     thead.innerHTML = '<tr><th class="col-product">参数 / 产品</th></tr>';
@@ -5512,18 +5615,19 @@ function renderCompareTable() {
       lastCat = cat;
       b += '<tr class="compare-cat"><td colspan="' + (cols.length + 1) + '">' + escapeHtml(cat) + '</td></tr>';
     }
-    b += '<tr><td><strong>' + escapeHtml(field) + '</strong></td>';
+    const hasDiff = fieldDiffValues(field);
+    b += '<tr><td><strong>' + escapeHtml(field) + '</strong>' + (hasDiff ? '<span class="diff-badge">差异</span>' : '') + '</td>';
     cols.forEach(p => {
       const raw = getParam(p, field);
       const empty = !raw.trim() || raw.trim() === '-';
       const shown = empty ? '待补全 · 单击填写' : formatParamDisplay(field, raw);
       const isOwn = p.id === ownProductId;
       const idx = compareProducts.findIndex(x => x.id === p.id);
-      b += '<td class="cell' + (empty ? ' cell-empty' : '') + (isOwn ? ' td-own' : '') + '" data-field="' + escapeHtml(field) + '" data-prod="' + idx + '" onclick="editCell(this)">' + escapeHtml(shown) + '</td>';
+      b += '<td class="cell' + (empty ? ' cell-empty' : '') + (isOwn ? ' td-own' : '') + (hasDiff && !empty ? ' cell-diff' : '') + '" data-field="' + escapeHtml(field) + '" data-prod="' + idx + '" onclick="editCell(this)">' + escapeHtml(shown) + '</td>';
     });
     b += '</tr>';
   });
-  if (emptyFields.length) {
+  if (emptyFields.length && !showOnlyDiffFields) {
     b += '<tr class="compare-empty-toggle"><td colspan="' + (cols.length + 1) + '" style="text-align:center;padding:10px"><button class="btn btn-sm btn-secondary" onclick="toggleEmptyCompareFields()">' + (showEmptyCompareFields ? '折叠' : '展开') + ' ' + emptyFields.length + ' 个全空参数</button></td></tr>';
   }
   b += '<tr><td><strong>操作</strong></td>' + cols.map(p => {
@@ -5531,9 +5635,20 @@ function renderCompareTable() {
     return '<td class="' + (p.id === ownProductId ? 'td-own' : '') + '"><button class="btn btn-sm btn-danger" onclick="removeCompareProduct(' + idx + ')">移除</button></td>';
   }).join('') + '</tr>';
   tbody.innerHTML = b;
+  const chkDiff = document.getElementById('chkOnlyDiff');
+  const chkEmpty = document.getElementById('chkShowEmpty');
+  const hint = document.getElementById('compare-diff-hint');
+  if (chkDiff) chkDiff.checked = showOnlyDiffFields;
+  if (chkEmpty) chkEmpty.checked = showEmptyCompareFields;
+  if (hint) hint.textContent = '共 ' + cols.length + ' 款产品，' + diffFields.length + ' 项参数存在差异（橙色高亮）';
 }
-function toggleEmptyCompareFields() {
-  showEmptyCompareFields = !showEmptyCompareFields;
+function toggleEmptyCompareFields(force) {
+  showEmptyCompareFields = (typeof force === 'boolean') ? force : !showEmptyCompareFields;
+  try { saveCompareState(); } catch (e) {}
+  renderCompareTable();
+}
+function toggleOnlyDiffFields(force) {
+  showOnlyDiffFields = (typeof force === 'boolean') ? force : !showOnlyDiffFields;
   renderCompareTable();
 }
 function editCell(td) {
@@ -5729,8 +5844,8 @@ function renderSandbox() {
   }
 
   const list = compareProducts.filter(p => {
-    const brandOk = sandboxBrandFilter === 'all' || p.brand === sandboxBrandFilter;
-    const catOk = sandboxCategoryFilter === 'all' || p.category === sandboxCategoryFilter;
+    const brandOk = sandboxBrandFilter === 'all' || String(p.brand || '').toLowerCase() === String(sandboxBrandFilter).toLowerCase();
+    const catOk = sandboxCategoryFilter === 'all' || String(p.category || '').trim() === String(sandboxCategoryFilter).trim();
     return brandOk && catOk;
   });
 
@@ -5744,7 +5859,7 @@ function renderSandbox() {
   if (list.length === 0) {
     grid.classList.remove('hidden');
     quadrant.classList.add('hidden');
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#9ca3af;padding:40px">当前筛选条件下没有产品</div>';
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#9ca3af;padding:40px">当前对比表没有可显示的产品，请从「项目」导入或到「参数对比」添加产品，再生成沙盘</div>';
     return;
   }
 
@@ -6077,6 +6192,17 @@ function projectFields(p) {
   const tpl = templates.find(t => t.name === p.template) || templates.find(t => String(t.category || '').trim() === String(p.category || '').trim());
   return tpl ? tpl.fields.slice() : [];
 }
+function isOwnProduct(p) {
+  return !!(p && (isOwnBrand(p) || p.type === 'own'));
+}
+function projectOwnBrands(items) {
+  const set = new Set();
+  (items || []).forEach(x => { if (isOwnProduct(x)) set.add(String(x.brand || '').trim().toUpperCase() || 'IMOU'); });
+  return Array.from(set).join(' / ') || '-';
+}
+function projectCompetitorCount(items) {
+  return (items || []).filter(x => !isOwnProduct(x)).length;
+}
 function exportSelectedProjectsExcel() {
   if (typeof XLSX === 'undefined') { showToast('Excel 库未加载，请检查网络'); return; }
   const list = selectedProjectsForExport();
@@ -6085,9 +6211,9 @@ function exportSelectedProjectsExcel() {
   const summary = [['项目名称', '品类', '模板', '产品数', '自有品牌', '竞品数', '最后更新']];
   list.forEach(p => {
     const items = resolveProjectProducts(p);
-    const ownBrands = Array.from(new Set(items.filter(x => x.type === 'own').map(x => x.brand))).join(' / ') || '-';
+    const ownBrands = projectOwnBrands(items);
     summary.push([p.name, p.category || '', p.template || '', items.length, ownBrands,
-      items.filter(x => x.type !== 'own').length, p.updatedAt || '']);
+      projectCompetitorCount(items), p.updatedAt || '']);
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), '项目汇总');
 
@@ -6511,6 +6637,36 @@ function resolveOfficialUrlByNickname(text) {
   const q = normalizeText(text).replace(normalizeText(brandName), '').trim() || 'camera';
   return { url: '', searchUrl: brandDomains[key].searchTpl.replace('{q}', encodeURIComponent(q)), domain: brandDomains[key].domain, brand: brandDomains[key].name, model: text, category: inferCategory(text) };
 }
+// AI 辅助解析：本地规则解析参数偏少时，用后端 AI 从页面文本提取规格 JSON
+async function aiExtractSpecs(html, url, brand, model) {
+  if (!apiOnline) return null;
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  const text = (doc.body ? doc.body.innerText : (html || '')).replace(/\s+/g, ' ').slice(0, 6000);
+  if (text.length < 60) return null;
+  const prompt = [
+    '你是产品规格提取助手。请从下面的网页文本中提取该产品的规格参数，只输出一个 JSON 对象，键为中文参数名，值为规格文本，不要输出任何解释。',
+    '产品：' + (brand || '') + ' ' + (model || ''),
+    '网址：' + url,
+    '网页文本：' + text
+  ].join('\n');
+  try {
+    const d = await api('/api/analyze', {
+      method: 'POST',
+      body: { question: prompt, model: 'deepseek-flash', context: { task: 'extract_specs' } }
+    });
+    const raw = d.text || d.answer || d.content || '';
+    const m = String(raw).match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    const obj = JSON.parse(m[0]);
+    if (!obj || typeof obj !== 'object') return null;
+    const out = {};
+    Object.entries(obj).forEach(([k, v]) => {
+      const val = String(v == null ? '' : v).trim();
+      if (k && val && val !== '-') out[String(k).trim()] = val;
+    });
+    return Object.keys(out).length ? out : null;
+  } catch (e) { return null; }
+}
 async function quickScrapeProduct() {
   const raw = document.getElementById('quickProductInput').value.trim();
   if (!raw) { showToast('请输入产品昵称或官网链接'); return; }
@@ -6566,13 +6722,22 @@ async function quickScrapeProduct() {
   }
   const brand = (guess && guess.brand) || parsed.brand || inferBrand(raw) || inferBrand(parsed.title || raw);
   const category = (guess && guess.category && guess.category !== '未分类') ? guess.category : (parsed.category || inferCategory(raw + ' ' + (parsed.title || '')));
-  const params = parsed.params || {};
+  let params = parsed.params || {};
+  let aiUsed = false;
+  if (Object.keys(params).length < 5) {
+    status.textContent = '规则解析到 ' + Object.keys(params).length + ' 项，正在用 AI 补充提取规格…';
+    const aiParams = await aiExtractSpecs(html, url, brand, model);
+    if (aiParams) {
+      params = Object.assign({}, aiParams, params);
+      aiUsed = true;
+    }
+  }
   quickScrapedProduct = { brand, model: model || raw.slice(0, 40), category: category || '未分类', url, params, raw_params: params, image: parsed.image || '' };
   document.getElementById('qsBrand').value = brand;
   document.getElementById('qsModel').value = quickScrapedProduct.model;
   document.getElementById('qsCategory').value = quickScrapedProduct.category;
   document.getElementById('qsUrl').value = url;
-  document.getElementById('qsParamsSummary').textContent = '内嵌 AI 解析到 ' + Object.keys(params).length + ' 项参数' + (parsed.image ? '，并识别到产品图' : '');
+  document.getElementById('qsParamsSummary').textContent = (aiUsed ? 'AI 辅助解析' : '内嵌解析') + '到 ' + Object.keys(params).length + ' 项参数' + (parsed.image ? '，并识别到产品图' : '');
   status.textContent = '已填入，请确认后入库：';
   fields.style.display = 'block';
 }
@@ -6780,8 +6945,9 @@ function renderProjectTable() {
     return;
   }
   tbody.innerHTML = projects.map(p => {
-    const ownBrands = Array.from(new Set(p.compareProducts.filter(x => x.type === 'own').map(x => x.brand))).join(' / ') || '-';
-    const compCount = p.compareProducts.filter(x => x.type === 'competitor').length;
+    const members = resolveProjectProducts(p);
+    const ownBrands = projectOwnBrands(members);
+    const compCount = projectCompetitorCount(members);
     const checked = selectedProjectIds.has(p.id) ? 'checked' : '';
     return '<tr><td><input type="checkbox" class="checkbox" aria-label="选择项目 ' + escapeHtml(p.name) + '" ' + checked + ' onclick="toggleProjectSelection(\'' + p.id + '\')"></td><td><strong>' + escapeHtml(p.name) + '</strong></td><td>' + escapeHtml(p.category) + '</td><td>' + escapeHtml(ownBrands) + '</td><td>' + compCount + '</td><td>' + escapeHtml(p.updatedAt) + '</td><td><button class="btn btn-sm btn-ghost" onclick="openProject(\'' + p.id + '\')">打开</button><button class="btn btn-sm btn-ghost" style="color:#dc2626" onclick="deleteProject(\'' + p.id + '\')">删除</button></td></tr>';
   }).join('');
@@ -6838,8 +7004,9 @@ function openProject(id) {
   const p = projects.find(x => x.id === id);
   if (!p) { showToast('项目不存在'); return; }
   viewingProjectId = id;
-  const ownBrands = Array.from(new Set((p.compareProducts || []).filter(x => x.type === 'own').map(x => x.brand))).join(' / ') || '-';
-  const compCount = (p.compareProducts || []).filter(x => x.type === 'competitor').length;
+  const members = resolveProjectProducts(p);
+  const ownBrands = projectOwnBrands(members);
+  const compCount = projectCompetitorCount(members);
   document.getElementById('projectViewMeta').innerHTML =
     '<div style="font-size:15px;font-weight:600;margin-bottom:8px">' + escapeHtml(p.name) + '</div>'
     + '<div style="font-size:13px;color:#4b5563">品类：' + escapeHtml(p.category || '-') + '</div>'
@@ -6940,11 +7107,13 @@ document.addEventListener('DOMContentLoaded', () => {
   renderTemplateList();
   renderExportHistory();
   bootProductsStore().then(() => {
+    restoreCompareProducts();
     renderProducts();
     renderCompareTable();
     renderDashboard();
     return hydrateProductFiles();
   }).then(() => {
+    restoreCompareProducts();
     renderProducts();
     renderCompareTable();
     renderSandbox();

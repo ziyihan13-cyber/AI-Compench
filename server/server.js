@@ -119,13 +119,10 @@ async function readBody(req) {
 }
 
 function routeModel(requested, body) {
+  // 默认走快速模型 deepseek-flash；仅当用户显式选择 Pro 模型时才用 deepseek-v4-pro。
+  // deepseek-v4-pro 是推理模型，在完整对比表上耗时常超过 60 秒，不适合自动路由。
   const explicit = new Set([MODEL, 'deepseek-v4-flash', PRO_MODEL]);
   if (explicit.has(requested) && requested !== MODEL) return { model: requested, by: 'manual' };
-  const q = String(body.question || '');
-  const ctx = body.context || {};
-  const bigContext = (ctx.products || []).length >= 8 || (ctx.fields || []).length >= 20;
-  const deepQuestion = DEEP_ANALYSIS_RE.test(q) || q.length > 60;
-  if (bigContext || deepQuestion) return { model: PRO_MODEL, by: bigContext ? 'large-context' : 'deep-question' };
   return { model: MODEL, by: 'default' };
 }
 
@@ -229,11 +226,17 @@ const server = http.createServer(async (req, res) => {
       '对比数据：' + JSON.stringify(body.context || {})
     ].join('\n');
     try {
-      const r = await fetch(BASE + '/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
-        body: JSON.stringify({ model: route.model, messages: [{ role: 'user', content: prompt }], temperature: 0.2, stream: false })
-      });
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 55000);
+      let r;
+      try {
+        r = await fetch(BASE + '/chat/completions', {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
+          body: JSON.stringify({ model: route.model, messages: [{ role: 'user', content: prompt }], temperature: 0.2, stream: false })
+        });
+      } finally { clearTimeout(timer); }
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return json(res, 502, { ok: false, error: (d.error && d.error.message) || ('DeepSeek HTTP ' + r.status) });
       const text = d.choices && d.choices[0] && d.choices[0].message ? d.choices[0].message.content : '';

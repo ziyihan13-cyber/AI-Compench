@@ -59,9 +59,22 @@ function reconcileProducts() {
   });
   const missing = fileProducts.filter(p => !productKeys(p).some(k => seen.has(k)));
   if (missing.length) deduped.push(...missing);
-  if (deduped.length !== dbProducts.length || missing.length) {
+  // 补齐 data/products.json 中的图片，避免旧 DB 缓存覆盖新增图片
+  const fileBySku = new Map();
+  fileProducts.forEach(p => {
+    const k = String((p && p.brand) || '').toLowerCase() + '||' + String((p && p.model) || '').toLowerCase();
+    if (k && p.image) fileBySku.set(k, p.image);
+  });
+  let imageFilled = 0;
+  deduped.forEach(p => {
+    if (p.imageStorage || String(p.image || '').trim()) return;
+    const k = String((p && p.brand) || '').toLowerCase() + '||' + String((p && p.model) || '').toLowerCase();
+    const img = fileBySku.get(k);
+    if (img) { p.image = img; imageFilled++; }
+  });
+  if (deduped.length !== dbProducts.length || missing.length || imageFilled) {
     setKV('products', deduped);
-    console.log('Reconciled products: ' + dbProducts.length + ' -> ' + deduped.length + ' (added ' + missing.length + ')');
+    console.log('Reconciled products: ' + dbProducts.length + ' -> ' + deduped.length + ' (added ' + missing.length + ', images ' + imageFilled + ')');
   }
 }
 
@@ -164,6 +177,76 @@ function serveStatic(req, res, pathname) {
   }
 }
 
+// 智能抓取网页：国内电商（京东）自动尝试移动版，提高详情页成功率
+async function fetchHtmlSmart(url) {
+  const variants = [url];
+  if (/item\.jd\.com\/(\d+)\.html/i.test(url)) {
+    const id = url.match(/item\.jd\.com\/(\d+)\.html/i)[1];
+    variants.push('https://item.m.jd.com/product/' + id + '.html');
+  }
+  let lastErr = '';
+  for (const u of variants) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const r = await fetch(u, {
+        signal: ctrl.signal,
+        headers: {
+          'User-Agent': /jd\.com/i.test(u)
+            ? 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'
+            : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7',
+          'Referer': /jd\.com/i.test(u) ? 'https://www.jd.com/' : undefined
+        },
+        redirect: 'follow'
+      });
+      const html = await r.text();
+      if (!r.ok) { lastErr = 'HTTP ' + r.status; continue; }
+      if (html.length < 500) { lastErr = '页面内容过短'; continue; }
+      return { html, url: r.url || u };
+    } catch (e) { lastErr = String(e.message || e); }
+    finally { clearTimeout(timer); }
+  }
+  throw new Error(lastErr || '抓取失败');
+}
+
+// 提取页面中的产品图与卖点配图（带图注）
+function extractPageImages(html, baseUrl) {
+  const abs = u => {
+    if (!u) return '';
+    u = String(u).trim().replace(/^https?:/, 'https:');
+    if (u.startsWith('//')) u = 'https:' + u;
+    try { return new URL(u, baseUrl).href; } catch (e) { return ''; }
+  };
+  const out = [], seen = new Set();
+  const push = (src, caption) => {
+    const u = abs(src);
+    if (!u || seen.has(u) || /logo|icon|banner|avatar|badge|pixel|1x1|blank\.gif|placeholder/i.test(u)) return;
+    seen.add(u);
+    out.push({ src: u, caption: String(caption || '').replace(/\s+/g, ' ').trim().slice(0, 80) });
+  };
+  const metas = [
+    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
+    /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
+    /"image"\s*:\s*"(https?:[^"']+\.(?:jpg|jpeg|png|webp)[^"']*)"/i
+  ];
+  metas.forEach(p => { const m = html.match(p); if (m) push(m[1], ''); });
+  const imgRe = /<img\b([^>]+)>/gi;
+  let m;
+  while ((m = imgRe.exec(html)) && out.length < 10) {
+    const attrs = m[1];
+    const src = (attrs.match(/\b(?:src|data-src|data-lazy-img|data-original)=["']([^"']+)["']/i) || [])[1];
+    const alt = (attrs.match(/\balt=["']([^"']*)["']/i) || [])[1] || '';
+    const title = (attrs.match(/\btitle=["']([^"']*)["']/i) || [])[1] || '';
+    if (src && /\.(?:jpg|jpeg|png|webp)/i.test(src) || /data:image\/(?:jpeg|png|webp)/i.test(String(src || ''))) {
+      push(src, alt || title);
+    }
+  }
+  return out;
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return json(res, 204, {});
 
@@ -220,14 +303,33 @@ const server = http.createServer(async (req, res) => {
     const allowed = new Set([MODEL, 'deepseek-v4-flash', PRO_MODEL]);
     const requested = allowed.has(body.model) ? body.model : MODEL;
     const route = routeModel(requested, body);
+    const framework = body.framework === 'report' ? [
+      '【输出框架 · 竞品对比决策报告（参考 competitor-analysis + competitive-battlecard + value-proposition）】',
+      '严格按以下 5 个部分输出，每部分必须有明确结论，不要堆砌原始参数表，不要输出寒暄：',
+      '1. **一句话结论**：直接回答「选哪款 / 谁更强 / 最大差异是什么」，不超过 60 字。',
+      '2. **核心差异 TOP3**：按对购买决策的影响排序，每条写「差异点｜本品 vs 竞品｜用户价值」，最多 3 条。',
+      '3. **场景推荐**：按使用场景（家庭室内 / 户外庭院 / 门口安防 / 夜间监控等）给出推荐型号与一句理由，用表格。',
+      '4. **竞品打法与价值主张**：本品（IMOU）的 2 个优势、竞品的 2 个强项、1 个可主打的差异化卖点（JTBD：谁 / 什么场景 / 替代了什么）。',
+      '5. **数据缺口与下一步**：列出影响结论的关键缺失字段（不超过 3 个）与建议动作。',
+      '规则：只基于给定数据；缺失字段写「未收录」，绝不编造；总字数控制在 500 字内，重点加粗。'
+    ].join('\n') : [
+      '【输出框架 · 结构化产品洞察（参考 competitor-analysis + value-proposition）】',
+      '按以下结构输出，突出结论与优先级，不要平铺参数：',
+      '**一句话结论**：先给最关键的判断（≤60字）。',
+      '**关键差异（TOP3）**：按决策影响排序，每条写明差异与用户价值。',
+      '**场景建议**：按使用场景给推荐与理由。',
+      '**取舍提醒**：列出主要风险或数据缺口。',
+      '规则：只基于给定数据，不编造未收录规格，缺失写「未收录」，控制在 450 字内。'
+    ].join('\n');
     const prompt = [
-      '你是 CompBench 的产品参数分析助手。只基于给定数据回答，不要编造未收录的规格。',
-      '问题：' + (body.question || '请分析这些产品'),
+      '你是 IMOU-Compass 的产品竞争分析助手（资深产品经理视角）。只基于给定数据回答，不要编造未收录的规格。',
+      framework,
+      '用户问题：' + (body.question || '请分析这些产品'),
       '对比数据：' + JSON.stringify(body.context || {})
     ].join('\n');
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 85000);
+      const timer = setTimeout(() => ctrl.abort(), 105000);
       let r;
       try {
         r = await fetch(BASE + '/chat/completions', {
@@ -254,21 +356,8 @@ const server = http.createServer(async (req, res) => {
     const url = String((body && body.url) || '');
     if (!/^https?:\/\//i.test(url)) return json(res, 400, { ok: false, error: 'invalid url' });
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 20000);
-      const r = await fetch(url, {
-        signal: ctrl.signal,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.9,zh-CN;q=0.8'
-        },
-        redirect: 'follow'
-      });
-      clearTimeout(timer);
-      const html = await r.text();
-      if (!r.ok) return json(res, 502, { ok: false, error: 'HTTP ' + r.status });
-      return json(res, 200, { ok: true, html, url: r.url || url });
+      const got = await fetchHtmlSmart(url);
+      return json(res, 200, { ok: true, html: got.html, url: got.url });
     } catch (e) {
       return json(res, 502, { ok: false, error: String(e.message || e) });
     }
@@ -301,31 +390,16 @@ const server = http.createServer(async (req, res) => {
     const mode = body && body.mode === 'marketing' ? 'marketing' : 'specs';
     if (!/^https?:\/\//i.test(url) && !rawText) return json(res, 400, { ok: false, error: '请提供有效的 URL 或规格文本' });
 
-    let pageText = rawText, pageTitle = '', pageImage = '', fetchOk = !url, fetchError = '';
+    let pageText = rawText, pageTitle = '', pageImage = '', pageImages = [], fetchOk = !url, fetchError = '';
     if (url && /^https?:\/\//i.test(url)) {
       try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 20000);
-        let r;
-        try {
-          r = await fetch(url, {
-            signal: ctrl.signal,
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-              'Accept-Language': 'zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7'
-            },
-            redirect: 'follow'
-          });
-        } finally { clearTimeout(timer); }
-        const html = await r.text();
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const got = await fetchHtmlSmart(url);
+        const html = got.html;
         fetchOk = true;
         const tm = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
         pageTitle = tm ? htmlToText(tm[1]).slice(0, 160) : '';
-        const im = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
-          || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-        pageImage = im ? im[1] : '';
+        pageImages = extractPageImages(html, got.url);
+        pageImage = pageImages.length ? pageImages[0].src : '';
         pageText = [rawText, pageTitle, htmlToText(html)].filter(Boolean).join(' | ');
       } catch (e) {
         fetchError = String(e.message || e);
@@ -335,13 +409,21 @@ const server = http.createServer(async (req, res) => {
     if (!KEY) return json(res, 500, { ok: false, error: 'DEEPSEEK_API_KEY 未配置', fetchOk, fetchError });
 
     const clipped = pageText.slice(0, 12000);
-    const fieldsHint = mode === 'marketing'
-      ? '包括品牌、型号、品类、主要规格参数(params 对象)、营销卖点(sellingPoints 字符串数组，每条不超过60字)、产品标题(title)'
-      : '包括品牌、型号、品类、规格参数(params 对象，键为中文参数名，值为规格文本)、营销卖点(sellingPoints 字符串数组)';
-    const prompt = [
-      '你是产品规格与卖点提取助手。只依据给定网页文本提取，不要编造未出现的规格。',
+    const prompt = mode === 'marketing' ? [
+      '你是资深产品营销与竞争分析专家（参考 competitor-analysis + value-proposition + positioning-ideas 框架）。',
+      '只依据给定宣传页文本分析，不要编造未出现的信息；只输出一个 JSON 对象，不要任何解释文字。',
+      'JSON 字段：brand, model, category, title, params（对象）, sellingPoints（字符串数组，每条为宣传话术，≤60字）,',
+      'scenarios（数组，每项 {scene:使用场景, claim:官方话术, evidence:对应功能或参数}）,',
+      'features（数组，每项 {name:功能名, claim:宣传描述, benefit:用户价值}）,',
+      'positioning（字符串，一句话概括官方定位与目标人群）,',
+      'tone（字符串，宣传语气/关键词，如 4K/全彩/免布线/AI）,',
+      'imageCaptions（数组，与卖点对应的图片说明文字，来自页面图片 alt/标题）',
+      '来源网址：' + (url || '（无）'),
+      '宣传页文本：' + (clipped || '（无正文）')
+    ].filter(Boolean).join('\n') : [
+      '你是产品规格提取助手。只依据给定网页文本提取，不要编造未出现的规格。',
       '只输出一个 JSON 对象，不要任何解释文字，字段：brand, model, category, params, sellingPoints, title。',
-      '字段说明：' + fieldsHint + '。',
+      'params 的键为中文参数名，值为规格文本；sellingPoints 为字符串数组。',
       url ? '来源网址：' + url : '',
       '网页/规格文本：' + (clipped || '（无正文，仅根据网址与标题推断品牌型号，params 可为空对象）')
     ].filter(Boolean).join('\n');
@@ -377,6 +459,12 @@ const server = http.createServer(async (req, res) => {
           sellingPoints: Array.isArray(obj.sellingPoints) ? obj.sellingPoints.map(x => String(x || '').trim()).filter(Boolean).slice(0, 20) : [],
           title: String(obj.title || pageTitle || '').trim(),
           image: pageImage,
+          images: pageImages,
+          scenarios: Array.isArray(obj.scenarios) ? obj.scenarios.slice(0, 10) : [],
+          features: Array.isArray(obj.features) ? obj.features.slice(0, 15) : [],
+          positioning: String(obj.positioning || '').trim(),
+          tone: String(obj.tone || '').trim(),
+          imageCaptions: Array.isArray(obj.imageCaptions) ? obj.imageCaptions.slice(0, 10) : [],
           url,
           textLength: clipped.length
         }
